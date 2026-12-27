@@ -152,7 +152,7 @@ fn unpack(src: &Path, root: &Path, stem: &str, password: &str) -> io::Result<()>
         "targz" => untar(flate2::read::MultiGzDecoder::new(open()?), root),
         "tarbz" => untar(bzip2::read::MultiBzDecoder::new(open()?), root),
         "tarxz" => {
-            let tmp = root.join(".nsfile-part.tar");
+            let tmp = root.join(".softdroid-part.tar");
             unxz(src, &tmp)?;
             let r = untar(BufReader::new(File::open(&tmp)?), root);
             let _ = fs::remove_file(tmp);

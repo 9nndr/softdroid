@@ -4,25 +4,25 @@ plugins {
   id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
-  namespace = "id.web.azx.nsfile"
+  namespace = "id.web.azx.softdroid"
   compileSdk = 35
   defaultConfig {
-    applicationId = "id.web.azx.nsfile"
+    applicationId = "id.web.azx.softdroid"
     minSdk = 26
     targetSdk = 35
-    versionCode = 13
-    versionName = "2.9"
+    versionCode = 1
+    versionName = "1.0"
   }
   buildFeatures { compose = true }
   signingConfigs {
     create("release") {
       // Kredisi dari variabel lingkungan (CI) atau local.properties; tanpa itu pakai kunci debug.
-      val ks = System.getenv("NSFILE_STORE") ?: "keystore.jks"
-      val pass = System.getenv("NSFILE_PASS") ?: ""
+      val ks = System.getenv("SOFTDROID_STORE") ?: "keystore.jks"
+      val pass = System.getenv("SOFTDROID_PASS") ?: ""
       if (pass.isNotEmpty() && File(ks).exists()) {
         storeFile = File(ks)
         storePassword = pass
-        keyAlias = System.getenv("NSFILE_ALIAS") ?: "nsfile"
+        keyAlias = System.getenv("SOFTDROID_ALIAS") ?: "nsfile"
         keyPassword = pass
       } else {
         storeFile = signingConfigs.getByName("debug").storeFile
@@ -60,7 +60,7 @@ android {
   }
   kotlinOptions { jvmTarget = "17" }
   packaging {
-    // Helper libnsd.so harus diekstrak ke disk supaya bisa dijalankan oleh shell ADB / root.
+    // Helper libsdd.so harus diekstrak ke disk supaya bisa dijalankan oleh shell ADB / root.
     jniLibs { useLegacyPackaging = true }
     resources { excludes += "META-INF/versions/**" }
   }
@@ -86,6 +86,6 @@ dependencies {
 
 // Gagal lebih awal dengan pesan jelas kalau core Rust belum dibangun.
 tasks.matching { it.name == "preBuild" }.configureEach {
-  val helper = file("src/main/jniLibs/arm64-v8a/libnsd.so")
+  val helper = file("src/main/jniLibs/arm64-v8a/libsdd.so")
   doFirst { require(helper.exists()) { "Core Rust belum dibangun. Jalankan rust/build.sh (Windows: rust\\build.ps1)." } }
 }

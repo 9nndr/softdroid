@@ -8,7 +8,7 @@ use std::os::unix::fs::{fchown, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 const PARTITIONS: &[&str] = &["/", "/system", "/system_ext", "/vendor", "/product", "/odm"];
-const BACKUP: &str = ".nsfile.bak";
+const BACKUP: &str = ".softdroid.bak";
 const MODULE_HINT: &str = "Alternatif tanpa mengubah partisi: modul Magisk/KernelSU/APatch berisi system.prop.";
 
 pub struct Mount {
@@ -128,7 +128,7 @@ fn copy_label(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Tulis ke file sementara dengan pemilik, izin, dan label SELinux yang sama, lalu rename.
 fn replace(dst: &Path, data: &[u8], like: &Path, meta: &Metadata) -> io::Result<()> {
-    let tmp = dst.with_file_name(format!(".nsfile-write-{}", std::process::id()));
+    let tmp = dst.with_file_name(format!(".softdroid-write-{}", std::process::id()));
     let result = (|| -> io::Result<()> {
         let _ = fs::remove_file(&tmp);
         let mut f = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
@@ -151,7 +151,7 @@ fn replace(dst: &Path, data: &[u8], like: &Path, meta: &Metadata) -> io::Result<
     })
 }
 
-/// Simpan file sistem. Versi sebelum edit pertama disimpan sebagai `<nama>.nsfile.bak`.
+/// Simpan file sistem. Versi sebelum edit pertama disimpan sebagai `<nama>.softdroid.bak`.
 pub fn write_system(path: &Path, text: &str) -> io::Result<String> {
     need_root()?;
     let real = fs::canonicalize(path)?;

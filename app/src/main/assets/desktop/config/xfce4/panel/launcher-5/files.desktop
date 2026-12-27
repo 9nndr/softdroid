@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
 Name=Files
-Icon=/root/.config/nsfile-icons/files.svg
+Icon=/root/.config/softdroid-icons/files.svg
 Exec=thunar

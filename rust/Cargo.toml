@@ -1,5 +1,5 @@
 [package]
-name = "nscore"
+name = "sdcore"
 version = "0.2.0"
 edition = "2021"
 
@@ -7,8 +7,8 @@ edition = "2021"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "nsd"
-path = "src/bin/nsd.rs"
+name = "sdd"
+path = "src/bin/sdd.rs"
 
 [dependencies]
 jni = "0.21"

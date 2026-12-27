@@ -1,4 +1,4 @@
-use nscore::{ftp, ops, pty, term::Term};
+use sdcore::{ftp, ops, pty, term::Term};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -9,7 +9,7 @@ use std::sync::Mutex;
 static LOCK: Mutex<()> = Mutex::new(());
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nsfile-test-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("softdroid-test-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(&d).unwrap();
     d
@@ -205,19 +205,19 @@ fn server_ftp() {
     fs::write(d.join("halo.txt"), "halo ftp").unwrap();
     fs::write(outside.join("rahasia"), "x").unwrap();
     std::os::unix::fs::symlink(&outside, d.join("keluar")).unwrap();
-    let port = ftp::start(&d.to_string_lossy(), 0, "nsfile", "pw123", false).unwrap();
+    let port = ftp::start(&d.to_string_lossy(), 0, "softdroid", "pw123", false).unwrap();
     let base = format!("ftp://127.0.0.1:{port}/");
     let curl = |args: &[&str]| {
         let o = Command::new("curl").args(["-s", "-m", "10", "--noproxy", "*"]).args(args).output().unwrap();
         (o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned())
     };
-    let u = ["--user", "nsfile:pw123"];
+    let u = ["--user", "softdroid:pw123"];
     assert_eq!(curl(&[u[0], u[1], &format!("{base}halo.txt")]), (true, "halo ftp".into()));
     assert!(curl(&[u[0], u[1], &base]).1.contains("halo.txt"));
     let up = outside.join("rahasia");
     assert!(curl(&[u[0], u[1], "-T", &up.to_string_lossy(), &format!("{base}unggah")]).0);
     assert_eq!(read(&d, "unggah"), "x");
-    assert!(!curl(&["--user", "nsfile:salah", &base]).0);
+    assert!(!curl(&["--user", "softdroid:salah", &base]).0);
     assert!(!curl(&[u[0], u[1], &format!("{base}keluar/rahasia")]).0, "symlink keluar akar harus ditolak");
     ftp::stop();
     assert!(!curl(&[u[0], u[1], &base]).0);
@@ -225,7 +225,7 @@ fn server_ftp() {
 
 #[test]
 fn mount_terdalam_menang() {
-    use nscore::system::find_mount;
+    use sdcore::system::find_mount;
     let table = "rootfs / rootfs rw 0 0\n/dev/root / ext4 ro,seclabel 0 0\n/dev/block/dm-1 /vendor erofs ro 0 0\n";
     let m = find_mount(table, std::path::Path::new("/system/build.prop")).unwrap();
     assert_eq!((m.point.as_str(), m.fstype.as_str(), m.readonly), ("/", "ext4", true));

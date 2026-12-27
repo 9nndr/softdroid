@@ -19,7 +19,7 @@
   <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
 
-  <application android:name=".NsApp" android:label="NS-File" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar"
+  <application android:name=".SdApp" android:label="SoftDroid" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar"
     android:allowBackup="false" android:requestLegacyExternalStorage="true">
     <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:launchMode="singleTask"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
@@ -60,7 +60,7 @@
       android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/>
     </provider>
-    <provider android:name=".core.NsDocuments" android:authorities="${applicationId}.documents"
+    <provider android:name=".core.SdDocuments" android:authorities="${applicationId}.documents"
       android:exported="true" android:grantUriPermissions="true"
       android:permission="android.permission.MANAGE_DOCUMENTS">
       <intent-filter>

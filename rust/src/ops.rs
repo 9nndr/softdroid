@@ -1,4 +1,4 @@
-//! Operasi file. Dipakai JNI (hak aplikasi) dan `nsd` (ADB / root), jadi semua fitur sama di ketiganya.
+//! Operasi file. Dipakai JNI (hak aplikasi) dan `sdd` (ADB / root), jadi semua fitur sama di ketiganya.
 use sha2::Digest;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
@@ -11,7 +11,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const RS: &str = "\u{1e}";
-const TRASH: &str = ".NsTrash";
+const TRASH: &str = ".SdTrash";
 
 static DONE: AtomicU64 = AtomicU64::new(0);
 static TOTAL: AtomicU64 = AtomicU64::new(0);
@@ -172,7 +172,7 @@ fn guard(p: &Path) -> io::Result<()> {
 
 /// Salin ke file sementara lalu rename, jadi file tujuan tidak pernah setengah jadi.
 fn copy_file(src: &Path, dst: &Path, m: &Metadata, durable: bool) -> io::Result<()> {
-    let tmp = dst.with_file_name(format!(".nsfile-part-{}-{}", std::process::id(), SEQ.fetch_add(1, SeqCst)));
+    let tmp = dst.with_file_name(format!(".softdroid-part-{}-{}", std::process::id(), SEQ.fetch_add(1, SeqCst)));
     let result = (|| {
         let mut i = File::open(src)?;
         let mut o = File::create(&tmp)?;

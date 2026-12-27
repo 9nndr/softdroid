@@ -1,4 +1,4 @@
-# NS-File
+# SoftDroid
 
 File manager Jetpack Compose + core Rust, dengan ADB nirkabel bawaan dan terminal shell.
 
@@ -53,8 +53,8 @@ ADB memberi hak user `shell`: `Android/data`, `Android/obb`. Data privat `/data/
 
 
 ## Lisensi
-Copyright © 2026 NS-File.
+Copyright © 2026 SoftDroid.
 developed by Irul azam
 support by NSD TEAM
 
-Proyek NS-File dirilis di bawah lisensi Apache-2.0. Lihat berkas `LICENSE`.
+Proyek SoftDroid dirilis di bawah lisensi Apache-2.0. Lihat berkas `LICENSE`.

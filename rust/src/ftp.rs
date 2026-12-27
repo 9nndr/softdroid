@@ -94,7 +94,7 @@ fn listing(dir: &Path, machine: bool) -> io::Result<String> {
             out += &format!("type={t};size={};modify={y:04}{mo:02}{d:02}{h:02}{mi:02}{s:02}; {name}\r\n", m.len());
         } else {
             let t = if m.is_dir() { "drwxr-xr-x" } else { "-rw-r--r--" };
-            out += &format!("{t} 1 nsfile nsfile {:>12} {} {d:02}  {y} {name}\r\n", m.len(), MON[(mo - 1) as usize]);
+            out += &format!("{t} 1 softdroid softdroid {:>12} {} {d:02}  {y} {name}\r\n", m.len(), MON[(mo - 1) as usize]);
         }
     }
     Ok(out)
@@ -127,7 +127,7 @@ fn session(stream: TcpStream, cfg: Config) -> io::Result<()> {
     let mut out = stream.try_clone()?;
     let mut input = BufReader::new(stream);
     let mut say = move |s: &str| out.write_all(format!("{s}\r\n").as_bytes());
-    say("220 NS-File FTP")?;
+    say("220 SoftDroid FTP")?;
     let (mut user_ok, mut authed, mut fails) = (false, false, 0);
     let mut cwd: Vec<String> = Vec::new();
     let mut passive: Option<TcpListener> = None;

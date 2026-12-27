@@ -27,22 +27,22 @@ jobs:
         run: gradle lintDebug
       - name: Pulihkan keystore
         env:
-          KS_B64: ${{ secrets.NSFILE_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.NSFILE_PASS }}
+          KS_B64: ${{ secrets.SOFTDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.SOFTDROID_PASS }}
         run: |
           if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
-            echo "::error::Secret NSFILE_KEYSTORE_B64 / NSFILE_PASS belum diisi"; exit 1
+            echo "::error::Secret SOFTDROID_KEYSTORE_B64 / SOFTDROID_PASS belum diisi"; exit 1
           fi
           echo "$KS_B64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
       - name: Bangun APK
         env:
-          NSFILE_STORE: ${{ github.workspace }}/keystore.jks
-          NSFILE_PASS: ${{ secrets.NSFILE_PASS }}
-          NSFILE_ALIAS: nsfile
+          SOFTDROID_STORE: ${{ github.workspace }}/keystore.jks
+          SOFTDROID_PASS: ${{ secrets.SOFTDROID_PASS }}
+          SOFTDROID_ALIAS: nsfile
         run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: NSFile-release
+          name: SoftDroid-release
           path: app/build/outputs/apk/release/*.apk
 
       - name: Rilis
@@ -56,6 +56,6 @@ jobs:
           fi
           mkdir dist
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
-            cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/NS-File-$VER-$abi.apk"
+            cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/SoftDroid-$VER-$abi.apk"
           done
-          gh release create "v$VER" dist/*.apk --target "$GITHUB_SHA" --title "NS-File $VER" --generate-notes
+          gh release create "v$VER" dist/*.apk --target "$GITHUB_SHA" --title "SoftDroid $VER" --generate-notes

@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
 Name=Editor
-Icon=/root/.config/nsfile-icons/editor.svg
+Icon=/root/.config/softdroid-icons/editor.svg
 Exec=mousepad

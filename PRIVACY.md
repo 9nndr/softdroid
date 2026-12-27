@@ -1,8 +1,8 @@
-# Privacy Policy — NS-File
+# Privacy Policy — SoftDroid
 
 Last updated: December 25, 2026
 
-NS-File (package `id.web.azx.nsfile`) does **not** collect, store, transmit, or share any personal data.
+SoftDroid (package `id.web.azx.softdroid`) does **not** collect, store, transmit, or share any personal data.
 
 - **No analytics or tracking.** The app contains no analytics SDKs, advertising libraries, or trackers.
 - **No account.** The app has no sign-up or login.
