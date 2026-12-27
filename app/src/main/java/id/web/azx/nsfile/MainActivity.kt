@@ -87,14 +87,15 @@ private fun App() {
         Screen.Ftp -> FtpScreen()
         Screen.Options -> OptionsScreen()
         Screen.About -> AboutScreen()
+        Screen.Addons -> AddonsScreen()
         is Screen.Viewer -> key(screen) { ViewerScreen(screen) }
     } }
 
     Updater.found?.let { u ->
-        AlertDialog(onDismissRequest = { Updater.found = null }, title = { Text("Versi ${u.version} tersedia") },
-            text = { Text(u.notes.take(600).ifBlank { "Unduh ${u.size / 1_000_000} MB" }) },
-            confirmButton = { TextButton({ Updater.found = null; Updater.download(context, u) }) { Text("Unduh & pasang") } },
-            dismissButton = { TextButton({ Updater.found = null }) { Text("Nanti") } })
+        AlertDialog(onDismissRequest = { Updater.found = null }, title = { Text(tr("Versi {0} tersedia", u.version)) },
+            text = { Text(u.notes.take(600).ifBlank { tr("Unduh {0} MB", u.size / 1_000_000) }) },
+            confirmButton = { TextButton({ Updater.found = null; Updater.download(context, u) }) { Text(tr("Unduh dan pasang")) } },
+            dismissButton = { TextButton({ Updater.found = null }) { Text(tr("Nanti")) } })
     }
 
     job?.takeIf { !it.quiet }?.let { j ->
@@ -110,6 +111,6 @@ private fun App() {
                     }
                 }
             },
-            confirmButton = { TextButton({ Ops.cancel() }) { Text("Batal") } })
+            confirmButton = { TextButton({ Ops.cancel() }) { Text(tr("Batal")) } })
     }
 }

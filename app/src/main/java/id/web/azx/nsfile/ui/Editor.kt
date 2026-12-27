@@ -84,7 +84,7 @@ fun TextViewer(origin: String, file: File) {
         else error = result.exceptionOrNull()?.message
     }
     val d = doc
-    if (d == null) Page(File(origin).name) { Text(error ?: "Membaca…", Modifier.padding(16.dp)) }
+    if (d == null) Page(File(origin).name) { Text(error ?: tr("Membaca…"), Modifier.padding(16.dp)) }
     else EditorScreen(d)
 }
 
@@ -122,7 +122,7 @@ private fun EditorScreen(doc: Doc) {
     fun write() {
         val value = text
         var problem: String? = null
-        Ops.run("Menyimpan", {
+        Ops.run(tr("Menyimpan"), {
             try {
                 save(doc.origin, doc.file, value)
             } catch (e: NsException) {
@@ -131,7 +131,7 @@ private fun EditorScreen(doc: Doc) {
             Unit
         }) {
             failure = problem
-            if (problem == null) { doc.saved = value; Ops.say("Tersimpan") }
+            if (problem == null) { doc.saved = value; Ops.say(tr("Tersimpan")) }
         }
     }
     fun store() { if (Engine.isSystem(doc.origin)) confirmSystem = true else write() }
@@ -145,7 +145,7 @@ private fun EditorScreen(doc: Doc) {
 
     ModalNavigationDrawer(drawerState = drawer, gesturesEnabled = drawer.isOpen, drawerContent = {
         ModalDrawerSheet(drawerWidth()) {
-            Text("Editor teks", Modifier.padding(20.dp), style = MaterialTheme.typography.titleLarge)
+            Text(tr("Editor teks"), Modifier.padding(20.dp), style = MaterialTheme.typography.titleLarge)
             LazyColumn(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                 items(docs) { d ->
                     NavigationDrawerItem(selected = d === doc, icon = { Icon(ic("edit"), null) }, label = {
@@ -160,34 +160,34 @@ private fun EditorScreen(doc: Doc) {
                     Separator()
                 }
             }
-            Button({ Nav.back() }, Modifier.fillMaxWidth().padding(16.dp)) { Text("Perkecil") }
+            Button({ Nav.back() }, Modifier.fillMaxWidth().padding(16.dp)) { Text(tr("Perkecil")) }
         }
     }) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .systemBarsPadding().imePadding()) {
             Row(Modifier.padding(8.dp).fillMaxWidth().clip(CircleShape).background(cardColor(dark)).padding(4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                IconBtn("menu", "File terbuka") { scope.launch { drawer.open() } }
-                IconBtn("undo", "Urungkan", editable && doc.undo.isNotEmpty()) { doc.step(doc.undo, doc.redo) }
-                IconBtn("redo", "Ulangi", editable && doc.redo.isNotEmpty()) { doc.step(doc.redo, doc.undo) }
-                IconBtn("save", "Simpan", !doc.locked && doc.dirty) { store() }
-                if (previewable) IconBtn("eye", "Pratinjau") { preview = true }
-                IconToggleButton(editable, { doc.readOnly = !it }, enabled = !doc.locked) { Icon(ic("edit"), "Mode edit",
+                IconBtn("menu", tr("File terbuka")) { scope.launch { drawer.open() } }
+                IconBtn("undo", tr("Urungkan"), editable && doc.undo.isNotEmpty()) { doc.step(doc.undo, doc.redo) }
+                IconBtn("redo", tr("Ulangi"), editable && doc.redo.isNotEmpty()) { doc.step(doc.redo, doc.undo) }
+                IconBtn("save", tr("Simpan"), !doc.locked && doc.dirty) { store() }
+                if (previewable) IconBtn("eye", tr("Pratinjau")) { preview = true }
+                IconToggleButton(editable, { doc.readOnly = !it }, enabled = !doc.locked) { Icon(ic("edit"), tr("Mode edit"),
                     tint = LocalContentColor.current.copy(alpha = if (editable) 1f else .4f)) }
                 Box {
-                    IconBtn("more", "Opsi") { menu = true }
+                    IconBtn("more", tr("Opsi")) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         @Composable
                         fun entry(icon: String, label: String, on: Boolean? = null, enabled: Boolean = true, go: () -> Unit) =
                             DropdownMenuItem(text = { Text(label) }, enabled = enabled, onClick = { menu = false; go() },
                                 leadingIcon = { Icon(ic(icon), null) },
                                 trailingIcon = if (on == null) null else ({ Checkbox(on, null) }))
-                        entry("search", "Cari", enabled = !doc.locked) { dialog = "find" }
-                        entry("chevron", "Sintaksis") { dialog = "syntax" }
-                        entry("down", "Langsung ke baris", enabled = !doc.locked) { dialog = "line" }
-                        entry("sort", "Bungkus kata", wrap, !doc.locked) { wrap = !wrap; Prefs(Engine.app).editorWrap = wrap }
-                        entry("file", "Mode hanya baca", !editable, !doc.locked) { doc.readOnly = !doc.readOnly }
-                        entry("close", "Tutup file") { leave() }
+                        entry("search", tr("Cari"), enabled = !doc.locked) { dialog = "find" }
+                        entry("chevron", tr("Sintaksis")) { dialog = "syntax" }
+                        entry("down", tr("Langsung ke baris"), enabled = !doc.locked) { dialog = "line" }
+                        entry("sort", tr("Bungkus kata"), wrap, !doc.locked) { wrap = !wrap; Prefs(Engine.app).editorWrap = wrap }
+                        entry("file", tr("Mode hanya baca"), !editable, !doc.locked) { doc.readOnly = !doc.readOnly }
+                        entry("close", tr("Tutup file")) { leave() }
                     }
                 }
             }
@@ -196,7 +196,7 @@ private fun EditorScreen(doc: Doc) {
             val column = cursor - text.lastIndexOf('\n', cursor - 1).let { if (cursor == 0) -1 else it }
             Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp)) {
                 Text((if (doc.dirty) "*" else "") + File(doc.origin).name, Modifier.weight(1f), maxLines = 1, fontSize = 13.sp)
-                Text(if (doc.locked) "Hanya-baca" else "$line:$column   UTF-8", fontSize = 13.sp)
+                Text(if (doc.locked) tr("Hanya-baca") else "$line:$column   UTF-8", fontSize = 13.sp)
             }
             HorizontalDivider()
             val style = TextStyle(color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Monospace,
@@ -292,26 +292,26 @@ private fun EditorScreen(doc: Doc) {
         }
     }
     when (dialog) {
-        "find" -> Ask("Cari", query, valid = { it.isNotEmpty() }, onDismiss = { dialog = "" }) {
+        "find" -> Ask(tr("Cari"), query, valid = { it.isNotEmpty() }, onDismiss = { dialog = "" }) {
             query = it
             val from = doc.value.selection.max
             val at = text.indexOf(it, from, true).let { i -> if (i < 0) text.indexOf(it, 0, true) else i }
-            if (at < 0) Ops.say("Tidak ditemukan") else jump(at, at + it.length)
+            if (at < 0) Ops.say(tr("Tidak ditemukan")) else jump(at, at + it.length)
         }
-        "line" -> Ask("Nomor baris", valid = { (it.toIntOrNull() ?: 0) > 0 }, onDismiss = { dialog = "" }) {
+        "line" -> Ask(tr("Nomor baris"), valid = { (it.toIntOrNull() ?: 0) > 0 }, onDismiss = { dialog = "" }) {
             var at = 0
             repeat(it.toInt() - 1) { val next = text.indexOf('\n', at); if (next >= 0) at = next + 1 }
             jump(at)
         }
-        "syntax" -> Menu("Sintaksis", listOf("JavaScript" to "js", "TypeScript" to "ts", "Python" to "py", "Kotlin" to "kt",
+        "syntax" -> Menu(tr("Sintaksis"), listOf("JavaScript" to "js", "TypeScript" to "ts", "Python" to "py", "Kotlin" to "kt",
             "Java" to "java", "Rust" to "rs", "C++" to "cpp", "HTML" to "html", "CSS" to "css", "JSON" to "json",
-            "Shell" to "sh", "Teks biasa" to "txt").map { (name, ext) -> name to { doc.lang = langOf(ext) } }) { dialog = "" }
+            "Shell" to "sh", tr("Teks biasa") to "txt").map { (name, ext) -> name to { doc.lang = langOf(ext) } }) { dialog = "" }
     }
-    if (confirmSystem) Confirm("Simpan file sistem?",
-        "Salah isi atau verified boot yang aktif bisa membuat HP gagal boot. " +
-            "Versi asli dicadangkan sebagai ${File(doc.origin).name}.nsfile.bak.",
+    if (confirmSystem) Confirm(tr("Simpan file sistem?"),
+        tr("Salah isi atau verified boot yang aktif bisa membuat HP gagal boot. ") +
+            tr("Versi asli dicadangkan sebagai {0}.nsfile.bak.", File(doc.origin).name),
         { confirmSystem = false }) { write() }
     // Pakai dialog, bukan toast, supaya alasan penolakan terbaca utuh.
-    failure?.let { Info("Gagal menyimpan", it, { failure = null }) }
-    if (leaving) Confirm("Buang perubahan?", "Perubahan belum disimpan.", { leaving = false }) { close() }
+    failure?.let { Info(tr("Gagal menyimpan"), it, { failure = null }) }
+    if (leaving) Confirm(tr("Buang perubahan?"), tr("Perubahan belum disimpan."), { leaving = false }) { close() }
 }

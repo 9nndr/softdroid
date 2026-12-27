@@ -2,6 +2,7 @@
 
 package id.web.azx.nsfile.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,9 +41,10 @@ fun TerminalScreen() {
     var menu by remember { mutableStateOf(false) }
     val cwd = TerminalRequest.cwd ?: BrowserState.path
     var page by remember { mutableIntStateOf(0) }
-    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val drawer = rememberDrawerState(if (Nav.terminalDrawer) DrawerValue.Open else DrawerValue.Closed)
+    DisposableEffect(drawer) { onDispose { Nav.terminalDrawer = drawer.isOpen } }
     val scope = rememberCoroutineScope()
-    if (page == 1) return ModulePage({ page = 0 }) { page = 3 }
+    if (page == 1) return ModulePage(onBack = { page = 0 }, onClose = { page = 0; scope.launch { drawer.close() } }) { page = 3 }
     if (page == 3) return DesktopScreen { page = 1 }
     if (page == 2) return TerminalSettings { page = 0 }
 
@@ -56,6 +58,8 @@ fun TerminalScreen() {
 
     val session: TermSession? = sessions.find { it.id == TerminalRequest.current } ?: sessions.lastOrNull()
 
+    BackHandler(drawer.isOpen) { scope.launch { drawer.close() } }
+
     SystemBars(forceDark = true)
     NsTheme(dark = true) {
     Box(Modifier.fillMaxSize().background(Color(0xFF000000))) {
@@ -64,9 +68,9 @@ fun TerminalScreen() {
             drawerContent = {
                 // Warna panel diatur langsung; kalau lewat background() tertutup panel putih di mode terang.
                 ModalDrawerSheet(drawerContainerColor = Color(0xFF141414), drawerContentColor = Color.White) {
-                    Text("Terminal NS-File", Modifier.padding(16.dp),
+                    Text(tr("Terminal NS-File"), Modifier.padding(16.dp),
                         style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    Text("SESI", Modifier.padding(16.dp, 4.dp), fontSize = 11.sp, color = Color(0xFFA0A0A0))
+                    Text(tr("Sesi"), Modifier.padding(16.dp, 4.dp), fontSize = 11.sp, color = Color(0xFFA0A0A0))
                     sessions.forEach { s ->
                         Row(Modifier.fillMaxWidth()
                             .background(if (s === session) Color.White.copy(.08f) else Color.Transparent)
@@ -75,32 +79,32 @@ fun TerminalScreen() {
                             Icon(ic("terminal"), null, Modifier.size(18.dp), tint = Color(0xFFA0A0A0))
                             Text(s.title, Modifier.weight(1f).padding(start = 12.dp), maxLines = 1, color = Color.White)
                             IconButton({ Terminals.close(s) }) {
-                                Icon(ic("close"), "Tutup", Modifier.size(16.dp), tint = Color(0xFFA0A0A0))
+                                Icon(ic("close"), tr("Tutup"), Modifier.size(16.dp), tint = Color(0xFFA0A0A0))
                             }
                         }
                     }
                     HorizontalDivider(color = Color.White.copy(.1f))
-                    Text("SESI BARU", Modifier.padding(16.dp, 8.dp), fontSize = 11.sp, color = Color(0xFFA0A0A0))
+                    Text(tr("Sesi baru"), Modifier.padding(16.dp, 8.dp), fontSize = 11.sp, color = Color(0xFFA0A0A0))
                     @Composable
-                    fun dentry(label: String, icon: String, enabled: Boolean = true, go: () -> Unit) =
+                    fun dentry(label: String, icon: String, enabled: Boolean = true, keep: Boolean = false, go: () -> Unit) =
                         NavigationDrawerItem(label = { Text(label, color = if (enabled) Color.White else Color(0xFF666666)) },
                             icon = { Icon(ic(icon), null, Modifier.size(18.dp), tint = Color(0xFFA0A0A0)) },
-                            selected = false, onClick = { if (enabled) { scope.launch { drawer.close() }; go() } },
+                            selected = false, onClick = { if (enabled) { if (!keep) scope.launch { drawer.close() }; go() } },
                             colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color.Transparent))
-                    dentry("Shell biasa", "terminal") { start(Access.APP, cwd) }
-                    dentry("Shell ADB", "drive", adbOn) { start(Access.ADB, cwd) }
-                    dentry("Shell root", "cube", Engine.rootAllowed) { start(Access.ROOT, cwd) }
-                    dentry("Atur ADB / root…", "gear") { Nav.go(Screen.Adb) }
+                    dentry(tr("Shell biasa"), "terminal") { start(Access.APP, cwd) }
+                    dentry(tr("Shell ADB"), "drive", adbOn) { start(Access.ADB, cwd) }
+                    dentry(tr("Shell root"), "cube", Engine.rootAllowed) { start(Access.ROOT, cwd) }
+                    dentry(tr("ADB dan root"), "gear", keep = true) { Nav.go(Screen.Adb) }
                     HorizontalDivider(color = Color.White.copy(.1f), modifier = Modifier.padding(vertical = 8.dp))
-                    dentry("Modul", "download") { page = 1 }
-                    dentry("Pengaturan terminal", "gear") { page = 2 }
+                    dentry(tr("Modul"), "download", keep = true) { page = 1 }
+                    dentry(tr("Pengaturan terminal"), "gear", keep = true) { page = 2 }
                 }
             }) {
             CompositionLocalProvider(LocalContentColor provides Color.White) {
                 Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBtn("menu", "Menu terminal") { scope.launch { drawer.open() } }
-                        IconBtn("back", "Kembali") { Nav.back() }
+                        IconBtn("menu", tr("Menu terminal")) { scope.launch { drawer.open() } }
+                        IconBtn("back", tr("Kembali")) { Nav.back() }
                     Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                         sessions.forEach { s ->
                             TextButton({ TerminalRequest.current = s.id }) {
@@ -108,21 +112,19 @@ fun TerminalScreen() {
                             }
                         }
                     }
-                    TextButton({ page = 1 }) { Text("Modul") }
-                    IconBtn("gear", "Pengaturan terminal") { page = 2 }
                     Box {
-                        IconBtn("add", "Sesi baru") { menu = true }
+                        IconBtn("add", tr("Sesi baru")) { menu = true }
                         DropdownMenu(menu, { menu = false }) {
                             @Composable
                             fun entry(label: String, enabled: Boolean, go: () -> Unit) =
                                 DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; go() }, enabled = enabled)
-                            entry("Shell biasa", true) { start(Access.APP, cwd) }
-                            entry("Shell ADB", adbOn) { start(Access.ADB, cwd) }
-                            entry("Shell root", Engine.rootAllowed) { start(Access.ROOT, cwd) }
-                            entry("Atur ADB / root…", true) { Nav.go(Screen.Adb) }
+                            entry(tr("Shell biasa"), true) { start(Access.APP, cwd) }
+                            entry(tr("Shell ADB"), adbOn) { start(Access.ADB, cwd) }
+                            entry(tr("Shell root"), Engine.rootAllowed) { start(Access.ROOT, cwd) }
+                            entry(tr("ADB dan root"), true) { Nav.go(Screen.Adb) }
                         }
                     }
-                    IconBtn("close", "Tutup sesi") { session?.let { Terminals.close(it) } }
+                    IconBtn("close", tr("Tutup sesi")) { session?.let { Terminals.close(it) } }
                 }
                 if (session != null) {
                     val revision by session.revision.collectAsState()
@@ -131,7 +133,7 @@ fun TerminalScreen() {
                             TerminalView(c).also {
                                 view = it
                                 it.keepScreenOn = TermOptions.awake
-                                it.post { it.showKeyboard() }
+                                it.post { if (drawer.isClosed) it.showKeyboard() }
                             }
                         },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -143,7 +145,7 @@ fun TerminalScreen() {
                     )
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Button({ start(Access.APP, cwd) }) { Text("Buka shell") }
+                        Button({ start(Access.APP, cwd) }) { Text(tr("Buka shell")) }
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -163,8 +165,8 @@ fun TerminalScreen() {
                         key(label, { view?.key(name) }, false)
                     }
                     listOf("|", "/", "-", "~", ">", "&").forEach { ch -> key(ch, { view?.type(ch) }, false) }
-                    key("Tempel", { view?.paste() }, false)
-                    key("Salin layar", { view?.let { copyText(context, it.visibleText()) } }, false)
+                    key(tr("Tempel"), { view?.paste() }, false)
+                    key(tr("Salin layar"), { view?.let { copyText(context, it.visibleText()) } }, false)
                     key("keyboard", { view?.showKeyboard() }, false)
                 }
                 }

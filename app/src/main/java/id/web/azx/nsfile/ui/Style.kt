@@ -1,5 +1,6 @@
 package id.web.azx.nsfile.ui
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,26 +75,36 @@ fun categoryColor(name: String): Color = when (name) {
 
 /** Grafik donat; setiap bagian yang ada isinya selalu terlihat. */
 @Composable
-fun DonutChart(values: List<Long>, colors: List<Color>, title: String, subtitle: String, modifier: Modifier = Modifier) {
+fun DonutChart(values: List<Long>, colors: List<Color>, title: String, subtitle: String, modifier: Modifier = Modifier,
+               expected: Long = 0) {
     val track = Accent.Slate.copy(.16f)
+    // Panjang tiap warna (derajat). Irisan kecil diberi lebar minimum.
+    val sum = values.sum().toFloat()
+    val fill = if (sum <= 0f) 0f else sum / maxOf(sum, expected.toFloat()) * 360f
+    val min = 6f
+    val small = values.map { it > 0 && it / sum * fill < min }
+    val rest = values.filterIndexed { i, _ -> !small[i] }.sum().toFloat()
+    val room = (fill - small.count { it } * min).coerceAtLeast(0f)
+    // Pegas lembut: tetap mulus walau angka baru datang saat animasi masih berjalan.
+    val sweeps = values.mapIndexed { i, v ->
+        animateFloatAsState(
+            when { v <= 0 -> 0f; small[i] -> min; else -> v / rest * room },
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 25f, visibilityThreshold = .05f),
+            label = "irisan")
+    }
     Box(modifier.size(200.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 26.dp.toPx()
             val arc = Size(size.width - stroke, size.height - stroke)
             val at = Offset(stroke / 2, stroke / 2)
             drawArc(track, 0f, 360f, false, at, arc, style = Stroke(stroke))
-            // Irisan kecil diberi lebar minimum, sisanya dibagi ke irisan besar sesuai ukurannya.
-            val total = values.sum().toFloat()
-            if (total <= 0f) return@Canvas
-            val min = 6f
-            val small = values.map { it > 0 && it / total * 360f < min }
-            val rest = values.filterIndexed { i, _ -> !small[i] }.sum().toFloat()
-            val room = 360f - small.count { it } * min
+            // Selama transisi, jumlah semua irisan tidak boleh lewat satu putaran.
+            val k = minOf(1f, 360f / sweeps.sumOf { it.value.toDouble() }.toFloat().coerceAtLeast(1f))
             var start = -90f
-            values.forEachIndexed { i, v ->
-                if (v <= 0) return@forEachIndexed
-                val sweep = if (small[i]) min else v / rest * room
-                drawArc(colors[i], start, (sweep - 2f).coerceAtLeast(1f), false, at, arc, style = Stroke(stroke))
+            sweeps.forEachIndexed { i, state ->
+                val sweep = state.value * k
+                if (sweep <= 0f) return@forEachIndexed
+                drawArc(colors[i], start, sweep - minOf(2f, sweep * .3f), false, at, arc, style = Stroke(stroke))
                 start += sweep
             }
         }

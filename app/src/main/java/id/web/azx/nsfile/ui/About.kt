@@ -37,7 +37,7 @@ private const val CHANNEL = "https://whatsapp.com/channel/0029VbEFUuxCBtx7fbNUhF
 /** Buka tautan; Android mengarahkannya ke aplikasinya bila terpasang, kalau tidak ke browser. */
 private fun openLink(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        .onFailure { Ops.say("Tidak bisa membuka tautan") }
+        .onFailure { Ops.say(tr("Tidak bisa membuka tautan")) }
 }
 
 /**
@@ -75,10 +75,10 @@ private fun saveQris(context: Context) {
         put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/NS-File")
     }
     val uri = resolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-        ?: throw NsException("Tidak bisa membuat file")
+        ?: throw NsException(tr("Tidak bisa membuat file"))
     try {
         context.assets.open(QRIS).use { input ->
-            val output = resolver.openOutputStream(uri) ?: throw NsException("Tidak bisa menulis file")
+            val output = resolver.openOutputStream(uri) ?: throw NsException(tr("Tidak bisa menulis file"))
             output.use { input.copyTo(it) }
         }
     } catch (e: Exception) {
@@ -110,7 +110,7 @@ fun AboutScreen() {
     }
     var support by remember { mutableStateOf(false) }
 
-    Page("Tentang") {
+    Page(tr("Tentang")) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Rasio mengikuti gambar supaya tidak ada bagian yang terpotong.
@@ -120,36 +120,36 @@ fun AboutScreen() {
                 thumbnail?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
             Text("NS-File", style = MaterialTheme.typography.headlineMedium)
-            version?.let { Text("Versi $it", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            version?.let { Text(tr("Versi {0}", it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             DocsSection()
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cardColor(isDark()))
                 .padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Pengembang", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Pengembang"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Irul Azam", style = MaterialTheme.typography.titleMedium)
-                Text("Follow TikTok @azxgov", Modifier.clickable { openLink(context, TIKTOK) }.padding(vertical = 8.dp),
+                Text("TikTok @azxgov", Modifier.clickable { openLink(context, TIKTOK) }.padding(vertical = 8.dp),
                     fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
                 Spacer(Modifier.height(8.dp))
                 Image(painterResource(R.drawable.logo_nsd), "Logo NusantaraDroid",
                     Modifier.height(64.dp), contentScale = ContentScale.Fit)
-                Text("Support by NusantaraDroid", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Didukung NusantaraDroid"), style = MaterialTheme.typography.titleMedium)
             }
-            Button({ support = true }, Modifier.fillMaxWidth()) { Text("Dukung pengembang") }
-            OutlinedButton({ openLink(context, CHANNEL) }, Modifier.fillMaxWidth()) { Text("Gabung saluran") }
-            Text("Ikuti saluran NusantaraDroid di WhatsApp", color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Button({ support = true }, Modifier.fillMaxWidth()) { Text(tr("Dukung pengembang")) }
+            OutlinedButton({ openLink(context, CHANNEL) }, Modifier.fillMaxWidth()) { Text(tr("Gabung saluran")) }
+            Text(tr("Saluran WhatsApp"), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center)
         }
     }
 
     if (support) {
         val qris = assetImage(QRIS)
-        AlertDialog(onDismissRequest = { support = false }, title = { Text("Dukung pengembang") },
+        AlertDialog(onDismissRequest = { support = false }, title = { Text(tr("Dukung pengembang")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     if (qris == null) CircularProgressIndicator()
                     else Image(qris, "QRIS", Modifier.fillMaxWidth().heightIn(max = 460.dp)
                         .clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Fit)
-                    Text("Pindai QRIS, atau unduh lalu pilih dari galeri di e-wallet / m-banking.",
+                    Text(tr("Pindai kode QRIS"),
                         Modifier.padding(top = 8.dp), textAlign = TextAlign.Center)
                 }
             },
@@ -158,11 +158,11 @@ fun AboutScreen() {
                     val app = context.applicationContext
                     Ops.scope.launch {
                         val result = withContext(Dispatchers.IO) { runCatching { saveQris(app) } }
-                        Ops.say(result.fold({ "QRIS disimpan di Pictures/NS-File" },
-                            { "Gagal mengunduh: ${it.message}" }))
+                        Ops.say(result.fold({ tr("QRIS disimpan di Pictures/NS-File") },
+                            { tr("Gagal mengunduh: {0}", it.message) }))
                     }
-                }) { Text("Unduh QRIS") }
+                }) { Text(tr("Unduh QRIS")) }
             },
-            dismissButton = { TextButton({ support = false }) { Text("Tutup") } })
+            dismissButton = { TextButton({ support = false }) { Text(tr("Tutup")) } })
     }
 }

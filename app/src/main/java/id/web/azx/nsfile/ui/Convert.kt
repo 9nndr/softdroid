@@ -79,7 +79,7 @@ private fun imageToPdf(f: File) {
 
 /** A4 dalam satuan poin. */
 private fun textToPdf(f: File) {
-    check(f.length() <= 1_000_000) { "Teks lebih dari 1 MB" }
+    check(f.length() <= 1_000_000) { tr("Teks lebih dari 1 MB") }
     val text = f.readText()
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f; typeface = Typeface.MONOSPACE }
     val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, 515).build()
@@ -105,7 +105,7 @@ private fun textToPdf(f: File) {
 private fun pdfToPng(f: File) {
     PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
         val dir = File(f.parentFile, "${f.nameWithoutExtension}_png_${System.currentTimeMillis()}")
-        check(dir.mkdirs()) { "Tidak bisa membuat folder" }
+        check(dir.mkdirs()) { tr("Tidak bisa membuat folder") }
         for (i in 0 until pdf.pageCount) pdf.openPage(i).use { p ->
             val width = minOf(p.width * 2, 2000)
             val b = Bitmap.createBitmap(width, width * p.height / p.width, Bitmap.Config.ARGB_8888)
@@ -121,15 +121,16 @@ private fun pdfToPng(f: File) {
 private fun webp() = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
 
 private fun options(group: String): List<Conversion> {
-    fun module(tool: String, vararg ext: String) = ext.map { Conversion("${it.uppercase()} (modul $tool)", it, tool) }
+    fun module(tool: String, vararg ext: String) = ext.map { Conversion("${it.uppercase()}", it, tool) }
     return when (group) {
         "image" -> listOf("jpg" to Bitmap.CompressFormat.JPEG, "png" to Bitmap.CompressFormat.PNG,
             "webp" to webp()).map { (ext, format) ->
                 Conversion(ext.uppercase(), ext) { toImage(it, ext, format) }
-            } + Conversion("PDF", "pdf") { imageToPdf(it) } + module("convert", "tiff", "gif")
+            } + Conversion("PDF", "pdf") { imageToPdf(it) } + module("convert", "tiff", "gif") +
+            Conversion("TXT (OCR)", "txt", "tesseract")
         "text" -> listOf(Conversion("PDF", "pdf") { textToPdf(it) })
-        "md" -> listOf(Conversion("PDF (teks polos)", "pdf") { textToPdf(it) }) + module("pandoc", "docx", "html")
-        "pdf" -> listOf(Conversion("PNG per halaman", "png") { pdfToPng(it) }) + module("libreoffice", "docx")
+        "md" -> listOf(Conversion(tr("PDF teks"), "pdf") { textToPdf(it) }) + module("pandoc", "docx", "html")
+        "pdf" -> listOf(Conversion(tr("PNG per halaman"), "png") { pdfToPng(it) }) + module("libreoffice", "docx")
         "office" -> module("libreoffice", "pdf") + module("pandoc", "md", "html", "epub")
         "video" -> module("ffmpeg", "mp4", "mkv", "webm", "mp3")
         "audio" -> module("ffmpeg", "mp3", "wav", "ogg", "m4a")
@@ -137,83 +138,77 @@ private fun options(group: String): List<Conversion> {
     }
 }
 
-/** Paket per pengelola: pkg|apt|dnf|apk|pacman. */
-private val TOOLS = mapOf(
-    "convert" to "imagemagick|imagemagick|ImageMagick|imagemagick|imagemagick",
-    "ffmpeg" to "ffmpeg|ffmpeg|ffmpeg-free|ffmpeg|ffmpeg",
-    "pandoc" to "pandoc|pandoc|pandoc|pandoc-cli|pandoc-cli",
-    "libreoffice" to "-|libreoffice-writer libreoffice-impress libreoffice-calc|libreoffice-writer libreoffice-impress libreoffice-calc|libreoffice|libreoffice-fresh",
-)
+private fun addon(tool: String) = when (tool) {
+    "libreoffice" -> Addons.OFFICE
+    "pandoc" -> Addons.PANDOC
+    "ffmpeg" -> Addons.MEDIA
+    "tesseract" -> Addons.OCR
+    else -> Addons.IMAGE
+}
 
-private fun inModule(m: Module, c: Conversion, files: List<File>): String? {
-    val shared = Environment.getExternalStorageDirectory().path
-    fun guest(path: String) = shellQuote("/sdcard" + path.removePrefix(shared))
-    val dir = "${files[0].parent}/Konversi_${System.currentTimeMillis()}"
-    val jobs = if (c.tool == "libreoffice") {
-        val filter = if (c.ext == "docx") "--infilter=writer_pdf_import " else ""
-        "libreoffice --headless $filter--convert-to ${c.ext} --outdir ${guest(dir)} " + files.joinToString(" ") { guest(it.path) }
-    } else files.joinToString("; ") {
-        val input = guest(it.path)
-        val out = guest("$dir/${it.nameWithoutExtension}.${c.ext}")
-        when (c.tool) {
-            "ffmpeg" -> "ffmpeg -n -i $input $out"
-            "pandoc" -> "pandoc -s $input -o $out"
-            else -> "convert $input $out"
-        }
+private fun inAddon(c: Conversion, files: List<File>) {
+    val dir = File(files[0].parentFile, "Konversi_${System.currentTimeMillis()}")
+    val used = HashSet<String>()
+    val jobs = files.map { f ->
+        var name = "${f.nameWithoutExtension}.${c.ext}"
+        var n = 1
+        while (!used.add(name.lowercase())) name = "${f.nameWithoutExtension} (${n++}).${c.ext}"
+        f to File(dir, name)
     }
-    val command = "command -v ${c.tool} >/dev/null || { ${Modules.command(m, TOOLS.getValue(c.tool!!))}; } && " +
-        "{ mkdir -p ${guest(dir)}; $jobs; }"
-    // Terminal memotong baris yang terlalu panjang.
-    return command.takeIf { it.toByteArray().size < 3500 }
+    val command = when (c.tool) {
+        "libreoffice" -> {
+            val filter = if (c.ext == "docx") "--infilter=writer_pdf_import " else ""
+            "so=$(command -v libreoffice || command -v soffice || echo /usr/lib/libreoffice/program/soffice); " +
+                "n=${'$'}{in##*/}; \"${'$'}so\" --headless $filter--convert-to ${c.ext} --outdir \"${'$'}tmp\" \"${'$'}in\" && " +
+                "mv \"${'$'}tmp/${'$'}{n%.*}.${c.ext}\" \"${'$'}out\""
+        }
+        "ffmpeg" -> "ffmpeg -nostdin -n -i \"${'$'}in\" \"${'$'}out\""
+        "pandoc" -> "pandoc -s \"${'$'}in\" -o \"${'$'}out\""
+        "tesseract" -> "tesseract \"${'$'}in\" \"${'$'}{out%.txt}\" -l ind+eng"
+        else -> "magick \"${'$'}in\" \"${'$'}out\""
+    }
+    Addons.convert(addon(c.tool!!), jobs, command)
 }
 
 @Composable
 fun ConvertDialog(files: List<File>, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { Modules.refresh() }
-    val installed by Modules.installed.collectAsState()
+    LaunchedEffect(Unit) { Addons.refresh() }
+    val installed by Addons.installed.collectAsState()
     var chosen by remember { mutableStateOf<Conversion?>(null) }
     val kind = group(files[0])
     if (kind.isEmpty() || files.any { group(it) != kind || !it.isFile || !it.canRead() })
-        return Info("Konversi", "Pilih file sejenis yang formatnya didukung dan bisa dibaca.", onDismiss)
+        return Info(tr("Konversi"), tr("Pilih file sejenis yang formatnya didukung dan bisa dibaca."), onDismiss)
     val c = chosen
-    val title = if (c == null) "Ubah ${files.size} file menjadi" else "Jalankan di modul"
-    val targets = Modules.all.filter { it.id in installed && !(c?.tool == "libreoffice" && it.id == "termux") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+    if (c != null) {
+        AddonDialog(addon(c.tool!!), onDismiss) { inAddon(c, files) }
+        return
+    }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(tr("Ubah {0} file menjadi", files.size)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (c == null) options(kind).forEach { o ->
+                options(kind).forEach { o ->
+                    val missing = o.tool != null && addon(o.tool).id !in installed
                     TextButton({
                         val run = o.run
-                        if (run == null) chosen = o else {
+                        if (run != null) {
                             onDismiss()
-                            Ops.say("Mengonversi…")
+                            Ops.say(tr("Mengonversi…"))
                             Ops.scope.launch {
                                 val failed = withContext(Dispatchers.IO) { files.count { runCatching { run(it) }.isFailure } }
                                 MediaScannerConnection.scanFile(context.applicationContext, files.map { it.parent }.toTypedArray(), null, null)
-                                Ops.say(if (failed == 0) "Konversi selesai" else "$failed file gagal dikonversi")
+                                Ops.say(if (failed == 0) tr("Konversi selesai") else tr("{0} file gagal dikonversi", failed))
                             }
-                        }
-                    }, Modifier.fillMaxWidth()) { Text(o.label) }
-                } else {
-                    val shared = Environment.getExternalStorageDirectory().path
-                    if (!TermOptions.sdcard) Text("Aktifkan akses /sdcard di pengaturan terminal.")
-                    else if (files.any { !it.path.startsWith(shared) }) Text("Salin file ke penyimpanan internal dulu.")
-                    else if (targets.isEmpty()) Text("Unduh dulu modul Linux di Terminal → Modul" +
-                        if (c.tool == "libreoffice") " (Debian atau Ubuntu; butuh ruang besar)." else ".")
-                    else targets.forEach { m ->
-                        TextButton({
-                            val command = inModule(m, c, files)
+                        } else if (missing) chosen = o
+                        else {
                             onDismiss()
-                            if (command == null) Ops.say("Terlalu banyak file, pilih lebih sedikit")
-                            else {
-                                TerminalRequest.current = Terminals.open(Access.APP, shared, m, command).id
-                                Nav.go(Screen.Terminal)
-                            }
-                        }, Modifier.fillMaxWidth()) { Text(m.label) }
-                    }
+                            inAddon(o, files)
+                        }
+                    }, Modifier.fillMaxWidth()) { Text(if (missing) "${o.label}  ⤓" else o.label) }
                 }
+                if (options(kind).any { it.tool != null && addon(it.tool).id !in installed })
+                    Text(tr("⤓ perlu unduh modul"), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text("Tutup") } })
+        confirmButton = { TextButton(onDismiss) { Text(tr("Tutup")) } })
 }

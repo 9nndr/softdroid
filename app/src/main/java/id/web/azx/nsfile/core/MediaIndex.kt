@@ -57,7 +57,7 @@ object MediaIndex {
             MediaStore.MediaColumns.MIME_TYPE)
         val order = if (newest) "${MediaStore.MediaColumns.DATE_MODIFIED} DESC" else null
         val cursor = Engine.app.contentResolver.query(MediaStore.Files.getContentUri("external"), columns,
-            where.toString(), args.toTypedArray(), order) ?: throw NsException("Indeks tidak tersedia")
+            where.toString(), args.toTypedArray(), order) ?: throw NsException(tr("Indeks tidak tersedia"))
         cursor.use {
             while (it.moveToNext()) {
                 val path = it.getString(0) ?: continue

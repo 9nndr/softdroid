@@ -18,7 +18,7 @@ import id.web.azx.nsfile.term.TermOptions
 import java.io.File
 import kotlinx.coroutines.*
 
-private val SORTS = listOf("Nama", "Ukuran", "Tanggal", "Jenis")
+private val SORTS get() = listOf(tr("Nama"), tr("Ukuran"), tr("Tanggal"), tr("Jenis"))
 
 @Composable
 fun OptionsScreen() {
@@ -47,52 +47,70 @@ fun OptionsScreen() {
             Column(Modifier.widthIn(max = 600.dp).fillMaxSize().statusBarsPadding()
                 .verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(16.dp, 4.dp, 16.dp, 96.dp)) {
-                IconBtn("back", "Kembali") { Nav.back() }
-                Text("Pengaturan", Modifier.padding(4.dp, 4.dp, 4.dp, 16.dp), fontSize = 32.sp,
+                IconBtn("back", tr("Kembali")) { Nav.back() }
+                Text(tr("Pengaturan"), Modifier.padding(4.dp, 4.dp, 4.dp, 16.dp), fontSize = 32.sp,
                     fontWeight = FontWeight.Bold)
 
                 SettingGroup(null) {
-                    SettingLine("NS-File", "Versi ${Updater.current(context)}", last = true, icon = "folder",
+                    SettingLine("NS-File", tr("Versi {0}", Updater.current(context)), last = true, icon = "folder",
                         onClick = { Nav.go(Screen.About) })
                 }
 
-                SettingGroup("Tampilan") {
+                SettingGroup(tr("Tampilan")) {
                     Column(Modifier.padding(16.dp, 12.dp)) {
-                        Text("Tema", fontSize = 16.sp)
+                        Text(tr("Tema"), fontSize = 16.sp)
                         Row(Modifier.padding(top = 4.dp)) {
-                            listOf("Sistem", "Terang", "Gelap").forEachIndexed { i, label ->
+                            listOf(tr("Sistem"), tr("Terang"), tr("Gelap")).forEachIndexed { i, label ->
                                 FilterChip(selected = Opts.theme == i, onClick = { Opts.theme = i; Opts.save() },
                                     label = { Text(label) }, modifier = Modifier.padding(end = 8.dp))
                             }
                         }
                     }
                     SettingRule()
-                    SettingToggle("Tampilan kotak", Opts.grid) { Opts.grid = it; Opts.save() }
-                    SettingLine("Urutkan berdasarkan", value = SORTS.getOrElse(Opts.sortBy) { SORTS[0] },
+                    Column(Modifier.padding(16.dp, 12.dp)) {
+                        Text(tr("Bahasa"), fontSize = 16.sp)
+                        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
+                            listOf(tr("Sistem"), "Indonesia", "English").forEachIndexed { i, label ->
+                                FilterChip(selected = Language.choice == i, onClick = { Language.set(context, i) },
+                                    label = { Text(label) }, modifier = Modifier.padding(end = 8.dp))
+                            }
+                        }
+                    }
+                    SettingRule()
+                    SettingToggle(tr("Tampilan kotak"), Opts.grid) { Opts.grid = it; Opts.save() }
+                    SettingLine(tr("Urutkan berdasarkan"), value = SORTS.getOrElse(Opts.sortBy) { SORTS[0] },
                         onClick = { Opts.sortBy = (Opts.sortBy + 1) % SORTS.size; Opts.save() })
-                    SettingToggle("Urutan menurun", Opts.sortDesc, last = true) { Opts.sortDesc = it; Opts.save() }
+                    SettingToggle(tr("Urutan menurun"), Opts.sortDesc, last = true) { Opts.sortDesc = it; Opts.save() }
                 }
 
                 SettingGroup("File") {
-                    SettingToggle("Tampilkan file tersembunyi", Opts.hidden) { Opts.hidden = it; Opts.save() }
-                    SettingToggle("Hapus ke tempat sampah dulu", Opts.trash) { Opts.trash = it; Opts.save() }
-                    SettingLine("Tempat sampah", onClick = { Nav.go(Screen.Trash) })
-                    SettingLine("Hapus semua penanda", value = "$marks", last = true,
+                    SettingToggle(tr("Tampilkan file tersembunyi"), Opts.hidden) { Opts.hidden = it; Opts.save() }
+                    SettingToggle(tr("Hapus ke tempat sampah dulu"), Opts.trash) { Opts.trash = it; Opts.save() }
+                    SettingLine(tr("Hapus semua penanda"), value = "$marks",
                         onClick = { if (marks > 0) forget = true })
+                    SettingLine(tr("Bersihkan cache sementara"), value = cache?.let { fmtSize(context, it) } ?: "…",
+                        last = true, onClick = {
+                            Ops.scope.launch {
+                                withContext(Dispatchers.IO) { Engine.clearBridge() }
+                                cleared++
+                                Ops.say(tr("Cache dibersihkan"))
+                            }
+                        })
                 }
 
-                SettingGroup("Editor dan terminal") {
-                    SettingToggle("Bungkus kata di editor", wrap) { wrap = it; Prefs(context).editorWrap = it }
+                SettingGroup(tr("Editor dan terminal")) {
+                    SettingLine(tr("Modul tambahan"), onClick = { Nav.go(Screen.Addons) })
+                    SettingToggle(tr("Bungkus kata di editor"), wrap) { wrap = it; Prefs(context).editorWrap = it }
                     Column(Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp)) {
-                        Text("Ukuran huruf terminal: ${font.toInt()}", fontSize = 16.sp)
+                        Text(tr("Ukuran huruf terminal: {0}", font.toInt()), fontSize = 16.sp)
                         Slider(font, { font = it; TermOptions.font = it.toInt() }, valueRange = 8f..28f)
                     }
                     SettingRule()
-                    SettingToggle("Akses /sdcard di modul", sdcard, "Berlaku untuk sesi baru") {
+                    SettingToggle(tr("Akses /sdcard di modul"), sdcard, null) {
                         sdcard = it; TermOptions.sdcard = it
                     }
-                    SettingToggle("Layar terminal tetap menyala", awake) { awake = it; TermOptions.awake = it }
-                    SettingToggle("Anti kill sesi", antiKill, "Baterai lebih boros", last = true) {
+                    SettingToggle(tr("Layar terminal tetap menyala"), awake) { awake = it; TermOptions.awake = it }
+                    SettingToggle(tr("Jaga sesi tetap aktif"), antiKill, null, last = true) {
                         antiKill = it
                         TermOptions.antiKill = it
                         KeepAlive.update()
@@ -100,50 +118,36 @@ fun OptionsScreen() {
                     }
                 }
 
-                SettingGroup("Koneksi dan akses") {
-                    SettingLine("Akses ADB / root", onClick = { Nav.go(Screen.Adb) })
-                    SettingToggle("Sambungkan ADB otomatis", adbAuto) { adbAuto = it; Prefs(context).adbAuto = it }
-                    SettingLine("Server FTP", "Akses file dari PC lewat Wi-Fi", onClick = { Nav.go(Screen.Ftp) })
-                    SettingLine(if (Build.VERSION.SDK_INT >= 30) "Izin akses semua file" else "Izin penyimpanan",
+                SettingGroup(tr("Koneksi dan akses")) {
+                    SettingLine(tr("ADB dan root"), onClick = { Nav.go(Screen.Adb) })
+                    SettingToggle(tr("Sambungkan ADB otomatis"), adbAuto) { adbAuto = it; Prefs(context).adbAuto = it }
+                    SettingLine(if (Build.VERSION.SDK_INT >= 30) tr("Izin akses semua file") else tr("Izin penyimpanan"),
                         last = true, onClick = { openFileAccessSettings(context) })
                 }
 
-                SettingGroup("Alat") {
-                    SettingLine("Analisis penyimpanan", onClick = { Nav.go(Screen.Analyzer) })
-                    SettingLine("Kelola aplikasi", onClick = { Nav.go(Screen.Apps) })
-                    SettingLine("Bersihkan cache sementara", value = cache?.let { fmtSize(context, it) } ?: "…",
-                        last = true, onClick = {
-                            Ops.scope.launch {
-                                withContext(Dispatchers.IO) { Engine.clearBridge() }
-                                cleared++
-                                Ops.say("Cache dibersihkan")
-                            }
-                        })
-                }
-
-                SettingGroup("Aplikasi") {
-                    SettingLine("Periksa pembaruan", onClick = { Updater.check(context) })
-                    SettingLine("Tentang", last = true, onClick = { Nav.go(Screen.About) })
+                SettingGroup(tr("Aplikasi")) {
+                    SettingLine(tr("Periksa pembaruan"), onClick = { Updater.check(context) })
+                    SettingLine(tr("Tentang"), last = true, onClick = { Nav.go(Screen.About) })
                 }
             }
         }
         LiquidBar(listOf(
-            BarItem("home", "Beranda") { Nav.home() },
-            BarItem("folder", "Files") {
+            BarItem("home", tr("Beranda")) { Nav.home() },
+            BarItem("folder", "File") {
                 BrowserState.enter(BrowserState.home)
                 Nav.browse()
             },
-            BarItem("reload", "Terbaru") {
+            BarItem("reload", tr("Terbaru")) {
                 BrowserState.enter(BrowserState.home, CATEGORIES.first())
                 Nav.browse()
             },
             BarItem("terminal", "Terminal") { openTerminalAt(BrowserState.home) },
-            BarItem("gear", "Pengaturan") {},
+            BarItem("gear", tr("Pengaturan")) {},
         ), haze, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp, 8.dp)
             .widthIn(max = 420.dp), selected = 4)
     }
 
-    if (forget) Confirm("Hapus semua penanda?", "Folder dan isinya tidak ikut terhapus.", { forget = false }) {
+    if (forget) Confirm(tr("Hapus semua penanda?"), tr("Folder tidak ikut terhapus."), { forget = false }) {
         Prefs(context).bookmarks = emptySet()
         marks = 0
         Ops.refresh()

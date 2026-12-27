@@ -1,5 +1,6 @@
 package id.web.azx.nsfile.term
 
+import id.web.azx.nsfile.core.tr
 import android.os.Build
 import android.system.Os
 import id.web.azx.nsfile.core.Engine
@@ -34,7 +35,7 @@ object Modules {
         "PHP" to "php|php-cli|php-cli|php83|php",
         "Ruby" to "ruby|ruby-full|ruby|ruby|ruby",
         "Git, curl, wget" to "git curl wget|git curl wget|git curl wget|git curl wget|git curl wget",
-        "Editor (nano, vim)" to "nano vim|nano vim|nano vim|nano vim|nano vim",
+        "Editor teks" to "nano vim|nano vim|nano vim|nano vim|nano vim",
         "SSH" to "openssh|openssh-client openssh-server|openssh|openssh|openssh",
     )
     /** Perkiraan kasar ukuran setelah terpasang. */
@@ -42,7 +43,7 @@ object Modules {
         "fedora" to "±500 MB", "alpine" to "±10 MB", "archlinux" to "±800 MB")
     val packageSize = mapOf("Python" to "±50–400 MB", "Node.js" to "±80–500 MB", "C / C++" to "±200–600 MB",
         "Java" to "±200–500 MB", "Go" to "±200–600 MB", "Rust" to "±400 MB–1 GB", "PHP" to "±30–100 MB",
-        "Ruby" to "±30–300 MB", "Git, curl, wget" to "±30–150 MB", "Editor (nano, vim)" to "±10–80 MB", "SSH" to "±10–50 MB")
+        "Ruby" to "±30–300 MB", "Git, curl, wget" to "±30–150 MB", "Editor teks" to "±10–80 MB", "SSH" to "±10–50 MB")
 
     private var index: Pair<Long, List<String>>? = null
 
@@ -82,10 +83,11 @@ object Modules {
     val installed = MutableStateFlow<Set<String>>(emptySet())
     val status = MutableStateFlow<String?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    fun ready(m: Module) = marker(m).exists()
     fun refresh() { installed.value = all.filter { marker(it).exists() }.map { it.id }.toSet() }
 
     private fun prootEnv(): Map<String, String> {
-        check(File(native, "libproot.so").exists()) { "proot belum ada di APK. Jalankan tools/proot.sh lalu build ulang." }
+        check(File(native, "libproot.so").exists()) { tr("Modul tidak tersedia di versi ini") }
         val lib = File(Engine.app.filesDir, "lib").apply { mkdirs() }
         val talloc = File(lib, "libtalloc.so.2")
         talloc.delete()
@@ -95,10 +97,11 @@ object Modules {
     }
 
     /** argv + env untuk membuka shell di dalam modul. */
-    fun launch(m: Module, sdcard: Boolean): Pair<Array<String>, Map<String, String>> {
+    fun launch(m: Module, sdcard: Boolean, bind: String? = null): Pair<Array<String>, Map<String, String>> {
         val a = mutableListOf("$native/libproot.so", "--link2symlink", "--kill-on-exit")
         val d = dir(m).path
         if (sdcard) a += listOf("-b", "/sdcard")
+        if (bind != null) a += listOf("-b", bind)
         // Banyak aplikasi desktop butuh /dev/shm, yang tidak ada di Android.
         val shm = if (m.id == desktop.id) File(d, "tmp/shm").apply { mkdirs() } else null
         if (shm != null) a += listOf("-b", "${shm.path}:/dev/shm")
@@ -124,9 +127,9 @@ object Modules {
     fun backups() = backupDir.listFiles()?.filter { it.name.endsWith(".tar.gz") }?.sortedByDescending { it.lastModified() }.orEmpty()
     fun freeSpace() = Engine.app.filesDir.usableSpace
     fun cancel() { cancelled = true }
-    private fun checkCancel() = check(!cancelled) { "Dibatalkan" }
+    private fun checkCancel() = check(!cancelled) { tr("Dibatalkan") }
 
-    private fun task(title: String, id: String?, block: () -> String?) {
+    internal fun task(title: String, id: String?, block: () -> String?) {
         if (busy.value) return
         busy.value = true
         cancelled = false
@@ -135,7 +138,7 @@ object Modules {
         KeepAlive.moduleBusy = true
         KeepAlive.update()
         scope.launch {
-            status.value = try { block() } catch (e: Exception) { if (cancelled) "Dibatalkan" else "Gagal: ${e.message}" }
+            status.value = try { block() } catch (e: Exception) { if (cancelled) tr("Dibatalkan") else tr("Gagal: {0}", e.message) }
             working = null
             busy.value = false
             KeepAlive.moduleBusy = false
@@ -144,8 +147,8 @@ object Modules {
         }
     }
 
-    private fun needSpace(at: File, bytes: Long) =
-        check(at.usableSpace >= bytes) { "Ruang kosong kurang, butuh sekitar ${bytes shr 20} MB" }
+    internal fun needSpace(at: File, bytes: Long) =
+        check(at.usableSpace >= bytes) { tr("Ruang kosong kurang, butuh sekitar {0} MB", bytes shr 20) }
 
     private fun pump(input: InputStream, out: java.io.OutputStream, label: String) {
         val buf = ByteArray(1 shl 16)
@@ -160,12 +163,18 @@ object Modules {
         }
     }
 
-    fun install(m: Module, local: File? = null) = task("Menyiapkan ${m.label}…", m.id) {
+    fun install(m: Module, local: File? = null) = task(tr("Menyiapkan {0}…", m.label), m.id) {
+        setup(m, local)
+        null
+    }
+
+    /** Unduh dan ekstrak rootfs; dipanggil dari dalam [task]. */
+    internal fun setup(m: Module, local: File? = null) {
         try {
             val env = prootEnv()
-            check(local == null || local.canRead()) { "File tidak ditemukan atau tidak bisa dibaca" }
+            check(local == null || local.canRead()) { tr("File tidak ditemukan atau tidak bisa dibaca") }
             // Perkiraan kasar ruang minimum.
-            needSpace(Engine.app.filesDir, when (m.id) { "alpine" -> 150L; "termux" -> 500L; "desktop" -> 1200L; else -> 1500L } shl 20)
+            needSpace(Engine.app.filesDir, when (m.id) { "alpine", "addons" -> 150L; "termux" -> 500L; "desktop" -> 1200L; else -> 1500L } shl 20)
             val src = local ?: download(url(m), m)
             checkCancel()
             wipe(dir(m))
@@ -174,7 +183,6 @@ object Modules {
             if (m.id == desktop.id) desktopPackages()
             checkCancel()
             marker(m).createNewFile()
-            null
         } catch (e: Exception) {
             wipe(dir(m))
             throw e
@@ -189,22 +197,27 @@ object Modules {
     }
 
     private fun desktopPackages() {
-        status.value = "Memasang paket desktop…"
-        val (argv, env) = launch(desktop, false)
-        // XFCE ada di repositori community.
+        status.value = tr("Memasang paket desktop…")
+        apk(desktop, "apk update && apk add ${Desktop.PACKAGES}", "Desktop")
+    }
+
+    /** Jalankan perintah apk di dalam modul Alpine, dengan progres dan pembatalan. */
+    internal fun apk(m: Module, command: String, label: String) {
+        val (argv, env) = launch(m, false)
+        // XFCE, LibreOffice, FFmpeg, dll. ada di repositori community.
         val script = "grep -q '^[^#].*/community' /etc/apk/repositories || " +
             "{ c=$(sed -n 's|/main$|/community|p' /etc/apk/repositories); echo \"\$c\" >> /etc/apk/repositories; }; " +
-            "apk update && apk add ${Desktop.PACKAGES}"
+            command
         val pb = ProcessBuilder(*argv, "-c", script).redirectErrorStream(true)
         pb.environment().putAll(env)
         val p = pb.start()
         Thread { while (p.isAlive) { if (cancelled) p.destroyForcibly(); Thread.sleep(300) } }.start()
         var last = ""
         try {
-            p.inputStream.bufferedReader().forEachLine { last = it; status.value = "Desktop: ${it.take(80)}" }
+            p.inputStream.bufferedReader().forEachLine { last = it; status.value = "$label: ${it.take(80)}" }
             val code = p.waitFor()
             checkCancel()
-            check(code == 0) { "Paket desktop gagal dipasang. $last" }
+            check(code == 0) { tr("{0} gagal dipasang. {1}", label, last) }
         } finally {
             p.destroy()
         }
@@ -213,7 +226,7 @@ object Modules {
     fun backup(m: Module) {
         if (busy.value) return
         closeSessions(listOf(m))
-        task("Membackup ${m.label}…", m.id) {
+        task(tr("Mencadangkan {0}…", m.label), m.id) {
             backupDir.mkdirs()
             needSpace(backupDir, stat(m).bytes / 2)
             Runtime.getRuntime().exec(arrayOf("chmod", "-R", "u+rX", dir(m).path)).waitFor()
@@ -223,13 +236,13 @@ object Modules {
             val p = ProcessBuilder("/system/bin/tar", "-cf", "-", "-C", dir(m).path, ".")
                 .redirectError(File(Engine.app.cacheDir, "backup.log")).start()
             try {
-                java.util.zip.GZIPOutputStream(part.outputStream().buffered()).use { pump(p.inputStream, it, "Membackup") }
-                check(p.waitFor() == 0 && part.renameTo(out)) { "Backup tidak lengkap" }
+                java.util.zip.GZIPOutputStream(part.outputStream().buffered()).use { pump(p.inputStream, it, tr("Mencadangkan")) }
+                check(p.waitFor() == 0 && part.renameTo(out)) { tr("Cadangan tidak lengkap") }
             } finally {
                 p.destroy()
                 part.delete()
             }
-            "Backup tersimpan: ${out.name}"
+            tr("Cadangan tersimpan: {0}", out.name)
         }
     }
 
@@ -237,7 +250,7 @@ object Modules {
     fun restore(m: Module, file: File) {
         if (busy.value) return
         closeSessions(listOf(m))
-        task("Memulihkan ${m.label}…", m.id) {
+        task(tr("Memulihkan {0}…", m.label), m.id) {
             needSpace(Engine.app.filesDir, file.length() * 3)
             val part = File(root, "${m.id}.part")
             wipe(part)
@@ -246,17 +259,17 @@ object Modules {
                 .redirectOutput(File(Engine.app.cacheDir, "extract.log")).start()
             try {
                 java.util.zip.GZIPInputStream(file.inputStream().buffered()).use { x ->
-                    p.outputStream.use { pump(x, it, "Memulihkan") }
+                    p.outputStream.use { pump(x, it, tr("Memulihkan")) }
                 }
-                check(p.waitFor() == 0) { "Arsip rusak atau ekstraksi gagal" }
+                check(p.waitFor() == 0) { tr("Arsip rusak atau ekstraksi gagal") }
                 wipe(dir(m))
-                check(part.renameTo(dir(m))) { "Tidak bisa memindahkan hasil" }
+                check(part.renameTo(dir(m))) { tr("Tidak bisa memindahkan hasil") }
                 marker(m).createNewFile()
             } finally {
                 p.destroy()
                 wipe(part)
             }
-            "${m.label} sudah dipulihkan"
+            tr("{0} sudah dipulihkan", m.label)
         }
     }
 
@@ -275,7 +288,7 @@ object Modules {
                     if (n < 0) break
                     o.write(buf, 0, n)
                     total += n
-                    status.value = "Mengunduh ${m.label}: ${total shr 20} MB"
+                    status.value = tr("Mengunduh {0}: {1} MB", m.label, total shr 20)
                 }
             }
         }
@@ -290,24 +303,25 @@ object Modules {
         if (m.pm == "pkg") return "https://github.com/termux/termux-packages/releases/latest/download/${fileName(m)}"
         val arch = when (Build.SUPPORTED_ABIS[0]) { "arm64-v8a" -> "arm64"; "x86_64" -> "amd64"; else -> "armhf" }
         val host = "https://images.linuxcontainers.org"
-        val distro = if (m.id == desktop.id) "alpine" else m.id
+        val pinned = m.id == desktop.id || m.id == "addons"
+        val distro = if (pinned) "alpine" else m.id
         val rows = index().map { it.split(";") }
             .filter { it.size >= 6 && it[0] == distro && it[2] == arch && it[3] == "default" }
         // Desktop dikunci ke Alpine 3.23: mulai 3.24 ikon dimuat lewat glycin/bwrap, yang tidak bisa
         // jalan di proot sehingga panel dan wallpaper XFCE crash (layar hitam).
-        val row = if (m.id == desktop.id) rows.find { it[1] == Desktop.ALPINE } ?: error("Alpine ${Desktop.ALPINE} tidak tersedia untuk $arch")
+        val row = if (pinned) rows.find { it[1] == Desktop.ALPINE } ?: error(tr("Alpine {0} tidak tersedia untuk {1}", Desktop.ALPINE, arch))
         else when (distro) {
             "ubuntu" -> rows.find { it[1] == "noble" }
             "debian" -> rows.find { it[1] == "trixie" }
             "fedora", "alpine" -> rows.filter { it[1].replace(".", "").toIntOrNull() != null }
                 .maxByOrNull { v -> v[1].split(".").fold(0) { a, p -> a * 1000 + p.toInt() } }
             else -> rows.find { it[1] == "current" }
-        } ?: error("${m.label} tidak tersedia untuk $arch")
+        } ?: error(tr("{0} tidak tersedia untuk {1}", m.label, arch))
         return "$host${row[5]}rootfs.tar.xz"
     }
 
     private fun termux(m: Module, zip: File) {
-        status.value = "Mengekstrak Termux…"
+        status.value = tr("Mengekstrak Termux…")
         val usr = File(dir(m), "usr").apply { mkdirs() }
         File(dir(m), "home").mkdirs()
         var links = ""
@@ -316,7 +330,7 @@ object Modules {
                 val e = z.nextEntry ?: break
                 checkCancel()
                 val f = File(usr, e.name)
-                require(f.canonicalPath.startsWith(usr.canonicalPath + "/")) { "Arsip tidak aman" }
+                require(f.canonicalPath.startsWith(usr.canonicalPath + "/")) { tr("Arsip tidak aman") }
                 if (e.name == "SYMLINKS.txt") links = z.readBytes().decodeToString()
                 else if (e.isDirectory) f.mkdirs()
                 else {
@@ -336,7 +350,7 @@ object Modules {
     }
 
     private fun linux(m: Module, env: Map<String, String>, tar: File) {
-        status.value = "Mengekstrak ${m.label}… (bisa beberapa menit)"
+        status.value = tr("Mengekstrak {0}…", m.label)
         val pb = ProcessBuilder("$native/libproot.so", "--link2symlink", "/system/bin/tar", "-xf", "-",
             "-C", dir(m).path, "--exclude=dev/*").redirectErrorStream(true)
             .redirectOutput(File(Engine.app.cacheDir, "extract.log"))
@@ -349,17 +363,17 @@ object Modules {
             else -> org.tukaani.xz.XZInputStream(raw)
         }
         try {
-            stream.use { x -> p.outputStream.use { pump(x, it, "Mengekstrak ${m.label}") } }
+            stream.use { x -> p.outputStream.use { pump(x, it, tr("Mengekstrak {0}", m.label)) } }
             p.waitFor()
         } finally {
             p.destroy()
         }
-        check(File(dir(m), "usr/bin").isDirectory) { "Ekstraksi gagal" }
+        check(File(dir(m), "usr/bin").isDirectory) { tr("Ekstraksi gagal") }
         File(dir(m), "etc/resolv.conf").apply { delete(); writeText("nameserver 8.8.8.8\nnameserver 1.1.1.1\n") }
     }
 
     /** rm -rf tidak mengikuti symlink, jadi /sdcard aman. */
-    private fun wipe(d: File) {
+    internal fun wipe(d: File) {
         File(root, "${d.name}.ok").delete()
         if (!d.exists()) return
         listOf(arrayOf("chmod", "-R", "u+rwX", d.path), arrayOf("rm", "-rf", d.path))
@@ -369,7 +383,7 @@ object Modules {
     fun remove(list: List<Module>) {
         if (busy.value) return
         closeSessions(list)
-        task("Menghapus…", null) { list.forEach { wipe(dir(it)) }; null }
+        task(tr("Menghapus…"), null) { list.forEach { wipe(dir(it)) }; null }
     }
 
     class Stat(val files: Int, val bytes: Long, val packages: Int?)

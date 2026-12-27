@@ -1,5 +1,6 @@
 package id.web.azx.nsfile.term
 
+import id.web.azx.nsfile.core.tr
 import java.io.DataInputStream
 import java.io.File
 import java.io.InputStream
@@ -35,7 +36,7 @@ class X11(input: InputStream, private val out: OutputStream) {
             val head = read(32)
             when (head.get(0).toInt()) {
                 1 -> return head to read(head.getInt(4) * 4)
-                0 -> error("Galat X11 ${head.get(1)}")
+                0 -> error(tr("Galat X11 {0}", head.get(1)))
             }
         }
     }
@@ -44,7 +45,7 @@ class X11(input: InputStream, private val out: OutputStream) {
         send(request(12).put(0x6c).put(0).putShort(11).putShort(0))
         val head = read(8)
         val body = read((head.getShort(6).toInt() and 0xffff) * 4)
-        check(head.get(0).toInt() == 1) { "Server X menolak koneksi" }
+        check(head.get(0).toInt() == 1) { tr("Server X menolak koneksi") }
         val vendor = body.getShort(16).toInt() and 0xffff
         val formats = body.get(21).toInt() and 0xff
         root = body.getInt(32 + (vendor + 3) / 4 * 4 + formats * 8)
@@ -54,7 +55,7 @@ class X11(input: InputStream, private val out: OutputStream) {
         val name = "XTEST".toByteArray()
         send(request(16).put(98).put(0).putShort(4).putShort(name.size.toShort()).putShort(0).put(name))
         val ext = reply().first
-        check(ext.get(8).toInt() == 1) { "XTEST tidak tersedia" }
+        check(ext.get(8).toInt() == 1) { tr("XTEST tidak tersedia") }
         xtest = ext.get(9).toInt() and 0xff
 
         val count = maxKey - minKey + 1
@@ -88,7 +89,7 @@ class X11(input: InputStream, private val out: OutputStream) {
         for (column in 0..minOf(1, perKey - 1)) for (k in minKey..maxKey) {
             if (keys[(k - minKey) * perKey + column] == sym) return k to (column == 1)
         }
-        check(spares.isNotEmpty()) { "Tidak ada kode tombol kosong" }
+        check(spares.isNotEmpty()) { tr("Tidak ada kode tombol kosong") }
         val k = spares[nextSpare++ % spares.size]
         send(request(16).put(100).put(1).putShort(4).put(k.toByte()).put(2).putShort(0).putInt(sym).putInt(sym))
         for (i in 0 until perKey) keys[(k - minKey) * perKey + i] = if (i < 2) sym else 0
@@ -154,10 +155,10 @@ class Framebuffer(file: File) {
         // Header XWD: 25 angka 32 bit; versinya selalu 7, dipakai untuk menebak urutan byte.
         if (map.getInt(4) != 7) map.order(ByteOrder.LITTLE_ENDIAN)
         fun field(i: Int) = map.getInt(i * 4)
-        check(field(1) == 7 && field(11) == 32) { "Format layar tidak dikenal" }
+        check(field(1) == 7 && field(11) == 32) { tr("Format layar tidak dikenal") }
         width = field(4)
         height = field(5)
-        check(field(12) == width * 4) { "Format layar tidak dikenal" }
+        check(field(12) == width * 4) { tr("Format layar tidak dikenal") }
         map.position(field(0) + field(19) * 12)
         pixels = map.slice().order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
     }

@@ -55,10 +55,13 @@ sealed class Screen {
     data object Ftp : Screen()
     data object Options : Screen()
     data object About : Screen()
+    data object Addons : Screen()
     data class Viewer(val path: String, val kind: Kind) : Screen()
 }
 
 object Nav {
+    var terminalDrawer = false
+    var filesDrawer = false
     val stack = mutableStateListOf<Screen>(Screen.Home)
     fun go(screen: Screen) { stack.add(screen) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
@@ -154,7 +157,7 @@ fun fmtTime(millis: Long): String = DateFormat.getDateTimeInstance(DateFormat.SH
 
 fun copyText(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java)!!.setPrimaryClip(ClipData.newPlainText("NS-File", text))
-    Ops.say("Disalin")
+    Ops.say(tr("Disalin"))
 }
 
 private fun mime(file: File) =
@@ -169,7 +172,7 @@ fun openExternal(context: Context, file: File) {
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uriFor(context, file), type)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(Intent.createChooser(intent, null))
-    }.onFailure { Ops.say("Tidak bisa membuka file ini") }
+    }.onFailure { Ops.say(tr("Tidak bisa membuka file ini")) }
 }
 
 /** Bagikan satu atau banyak file (folder diabaikan). */
@@ -177,7 +180,7 @@ fun share(context: Context, paths: List<String>) {
     Ops.scope.launch {
         runCatching {
             val files = withContext(Dispatchers.IO) { paths.map { Engine.materialize(it) }.filter { it.isFile } }
-            if (files.isEmpty()) return@launch Ops.say("Folder tidak bisa dibagikan, kompres dulu")
+            if (files.isEmpty()) return@launch Ops.say(tr("Folder tidak bisa dibagikan, kompres dulu"))
             val uris = ArrayList(files.map { uriFor(context, it) })
             val intent = if (uris.size == 1) Intent(Intent.ACTION_SEND).setType(mime(files[0]))
                 .putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -185,7 +188,7 @@ fun share(context: Context, paths: List<String>) {
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(Intent.createChooser(intent, null))
-        }.onFailure { Ops.say("Gagal membagikan: ${it.message}") }
+        }.onFailure { Ops.say(tr("Gagal membagikan: {0}", it.message)) }
     }
 }
 
@@ -313,7 +316,7 @@ fun Page(
         Column(Modifier.widthIn(max = 840.dp).fillMaxSize().systemBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp).glass(haze).padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                IconBtn("back", "Kembali", onClick = onBack)
+                IconBtn("back", tr("Kembali"), onClick = onBack)
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 actions()
@@ -337,14 +340,14 @@ fun FileAccessButton() {
         if (Build.VERSION.SDK_INT >= 30) openFileAccessSettings(context)
         else launcher.launch(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE,
             Manifest.permission.WRITE_EXTERNAL_STORAGE))
-    }) { Text("Izinkan akses file") }
+    }) { Text(tr("Izinkan akses file")) }
 }
 
 @Composable
 fun Confirm(title: String, text: String, onDismiss: () -> Unit, onOk: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(text) },
-        confirmButton = { TextButton({ onDismiss(); onOk() }) { Text("Ya") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } })
+        confirmButton = { TextButton({ onDismiss(); onOk() }) { Text(tr("Ya")) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } })
 }
 
 @Composable
@@ -363,7 +366,7 @@ fun Ask(
                 visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None)
         },
         confirmButton = { TextButton({ onDismiss(); onOk(text) }, enabled = valid(text)) { Text("OK") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } })
+        dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } })
 }
 
 @Composable
@@ -376,7 +379,7 @@ fun Menu(title: String, actions: List<Pair<String, () -> Unit>>, onDismiss: () -
                 }
             }
         },
-        confirmButton = { TextButton(onDismiss) { Text("Tutup") } })
+        confirmButton = { TextButton(onDismiss) { Text(tr("Tutup")) } })
 }
 
 @Composable
@@ -384,6 +387,6 @@ fun Info(title: String, text: String, onDismiss: () -> Unit, extra: @Composable 
     val context = LocalContext.current
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title, maxLines = 2) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) { SelectionContainer { Text(text) }; extra() } },
-        confirmButton = { TextButton(onDismiss) { Text("Tutup") } },
-        dismissButton = { TextButton({ copyText(context, text) }) { Text("Salin") } })
+        confirmButton = { TextButton(onDismiss) { Text(tr("Tutup")) } },
+        dismissButton = { TextButton({ copyText(context, text) }) { Text(tr("Salin")) } })
 }

@@ -26,7 +26,7 @@ class KeepAlive : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        manager.createNotificationChannel(NotificationChannel("work", "Proses berjalan", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("work", tr("Proses berjalan"), NotificationManager.IMPORTANCE_LOW))
         wake = getSystemService(PowerManager::class.java)!!
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nsfile:work").apply { setReferenceCounted(false) }
         @Suppress("DEPRECATION")
@@ -45,7 +45,7 @@ class KeepAlive : Service() {
             PendingIntent.FLAG_IMMUTABLE)
         val b = Notification.Builder(this, "work")
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(job?.title ?: "NS-File masih bekerja")
+            .setContentTitle(job?.title ?: tr("NS-File masih bekerja"))
             .setContentIntent(open)
             .setOnlyAlertOnce(true)
         if (job != null) {
@@ -53,7 +53,7 @@ class KeepAlive : Service() {
             val cancel = PendingIntent.getService(this, 1,
                 Intent(this, KeepAlive::class.java).setAction(CANCEL), PendingIntent.FLAG_IMMUTABLE)
             b.setContentText(job.name).setProgress(100, percent, job.total <= 0)
-                .addAction(Notification.Action.Builder(null as Icon?, "Batal", cancel).build())
+                .addAction(Notification.Action.Builder(null as Icon?, tr("Batal"), cancel).build())
         }
         return b.build()
     }

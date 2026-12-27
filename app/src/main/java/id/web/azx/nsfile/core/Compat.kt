@@ -39,7 +39,7 @@ fun openFileAccessSettings(context: Context) {
         }
         add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
     }
-    if (pages.none { runCatching { context.startActivity(it) }.isSuccess }) Ops.say("Buka Pengaturan lalu izinkan akses file")
+    if (pages.none { runCatching { context.startActivity(it) }.isSuccess }) Ops.say(tr("Buka Pengaturan lalu izinkan akses file"))
 }
 
 /** Penyimpanan yang sedang terpasang (internal, kartu SD, USB). */
@@ -77,7 +77,7 @@ fun decodeImage(file: File, maxSide: Int = Int.MAX_VALUE): Bitmap {
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
     val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
-        ?: throw NsException("Gambar tidak bisa dibuka")
+        ?: throw NsException(tr("Gambar tidak bisa dibuka"))
     val orientation = runCatching {
         ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
     }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)

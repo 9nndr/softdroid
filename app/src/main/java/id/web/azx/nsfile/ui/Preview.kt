@@ -1,5 +1,6 @@
 package id.web.azx.nsfile.ui
 
+import id.web.azx.nsfile.core.tr
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -201,7 +202,7 @@ private fun markdown(text: String): String {
 private fun jsonTree(text: String): String {
     val tokens = JSONTokener(text)
     val root = tokens.nextValue()
-    if (tokens.nextClean() != '\u0000') throw tokens.syntaxError("Ada teks berlebih setelah JSON")
+    if (tokens.nextClean() != '\u0000') throw tokens.syntaxError(tr("Ada teks berlebih setelah JSON"))
     val out = StringBuilder()
     fun node(key: String?, value: Any, depth: Int) {
         if (out.length > 2_000_000) return
@@ -255,7 +256,7 @@ private fun csvTable(text: String, separator: Char): String {
         val tag = if (n == 0) "th" else "td"
         cells.joinToString("", "<tr>", "</tr>") { "<$tag>${esc(it)}</$tag>" }
     }.joinToString("")
-    val note = if (rows.size >= limit) "<p>Hanya $limit baris pertama yang ditampilkan.</p>" else ""
+    val note = if (rows.size >= limit) tr("<p>Hanya {0} baris pertama yang ditampilkan.</p>", limit) else ""
     return "<table>$body</table>$note"
 }
 
@@ -317,12 +318,12 @@ private fun createWeb(context: Context, site: Site, log: (LogLine) -> Unit, clea
             // Tautan keluar dibuka di browser, hanya bila memang diketuk.
             if (request.hasGesture() && target.scheme in listOf("http", "https", "mailto")) {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, target)) }
-            } else log(LogLine(Level.WARN, "Navigasi diblokir: $target"))
+            } else log(LogLine(Level.WARN, tr("Navigasi diblokir: {0}", target)))
             return true
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            log(LogLine(Level.ERROR, "Gagal memuat ${request.url}: ${error.description}"))
+            log(LogLine(Level.ERROR, tr("Gagal memuat {0}: {1}", request.url, error.description)))
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
@@ -358,13 +359,13 @@ fun PreviewScreen(origin: String, file: File, text: String, dirty: Boolean, onCl
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn("back", "Kembali ke editor", onClick = onClose)
+            IconBtn("back", tr("Kembali ke editor"), onClick = onClose)
             Text(File(origin).name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconBtn("reload", "Muat ulang") { reload++ }
+            IconBtn("reload", tr("Muat ulang")) { reload++ }
             if (type == PreviewType.HTML) {
                 val errors = logs.count { it.level == Level.ERROR }
                 TextButton({ console = !console }) {
-                    Text(if (errors > 0) "Console ($errors)" else "Console",
+                    Text(if (errors > 0) tr("Konsol {0}", errors) else tr("Konsol"),
                         color = if (errors > 0) MaterialTheme.colorScheme.error else LocalContentColor.current)
                 }
             }
@@ -391,7 +392,7 @@ fun PreviewScreen(origin: String, file: File, text: String, dirty: Boolean, onCl
                             },
                         )
                     } else if (result == null) CircularProgressIndicator()
-                    else Text("Pratinjau gagal: ${result.exceptionOrNull()?.message}", Modifier.padding(24.dp))
+                    else Text(tr("Pratinjau gagal: {0}", result.exceptionOrNull()?.message), Modifier.padding(24.dp))
                 }
                 if (console && type == PreviewType.HTML) {
                     Column(Modifier.fillMaxWidth().height(total * fraction)) {
@@ -452,14 +453,14 @@ private fun ColumnScope.ConsolePanel(
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        listOf(null to "Semua", Level.ERROR to "Error", Level.WARN to "Peringatan", Level.LOG to "Log")
+        listOf(null to tr("Semua"), Level.ERROR to "Error", Level.WARN to tr("Peringatan"), Level.LOG to "Log")
             .forEach { (level, label) ->
                 FilterChip(selected = filter == level, onClick = { filter = level }, label = { Text(label) },
                     modifier = Modifier.padding(end = 6.dp))
             }
         TextButton({ copyText(context, shown.joinToString("\n") { "${it.text} ${it.source}".trim() }) },
-            enabled = shown.isNotEmpty()) { Text("Salin") }
-        TextButton(onClear, enabled = logs.isNotEmpty()) { Text("Bersihkan") }
+            enabled = shown.isNotEmpty()) { Text(tr("Salin")) }
+        TextButton(onClear, enabled = logs.isNotEmpty()) { Text(tr("Bersihkan")) }
     }
     HorizontalDivider()
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
@@ -492,10 +493,10 @@ private fun ColumnScope.ConsolePanel(
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii,
                 imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { submit() }))
-        IconBtn("up", "Perintah sebelumnya", history.isNotEmpty()) {
+        IconBtn("up", tr("Perintah sebelumnya"), history.isNotEmpty()) {
             back = back % history.size + 1
             input = history[history.size - back]
         }
-        IconBtn("chevron", "Jalankan", input.isNotBlank()) { submit() }
+        IconBtn("chevron", tr("Jalankan"), input.isNotBlank()) { submit() }
     }
 }

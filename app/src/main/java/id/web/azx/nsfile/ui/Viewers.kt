@@ -47,7 +47,7 @@ fun ViewerScreen(screen: Screen.Viewer) {
     val file = result?.getOrNull()
     if (file == null) {
         Page(File(screen.path).name) {
-            Text(result?.exceptionOrNull()?.message ?: "Membuka…", Modifier.padding(16.dp))
+            Text(result?.exceptionOrNull()?.message ?: tr("Membuka…"), Modifier.padding(16.dp))
         }
         return
     }
@@ -79,9 +79,9 @@ fun readText(file: File): Loaded? {
             .decode(ByteBuffer.wrap(bytes)).toString()
     }.getOrNull()
     val note = when {
-        bytes.size > limit -> "Terlalu besar: hanya bagian awal, hanya-baca"
-        strict == null -> "Bukan UTF-8: hanya-baca"
-        bytes.size > 200_000 -> "File besar: hanya-baca"
+        bytes.size > limit -> tr("Terlalu besar: hanya bagian awal, hanya-baca")
+        strict == null -> tr("Bukan UTF-8: hanya-baca")
+        bytes.size > 200_000 -> tr("File besar: hanya-baca")
         else -> ""
     }
     return Loaded(strict ?: String(bytes, Charsets.UTF_8), note.isEmpty(), note)
@@ -90,14 +90,14 @@ fun readText(file: File): Loaded? {
 fun save(origin: String, file: File, text: String) {
     if (Engine.isSystem(origin)) {
         // Lewat helper root: pemilik, izin, dan label SELinux dipertahankan, plus ada cadangan.
-        if (text.toByteArray().size > 1_000_000) throw NsException("File sistem terlalu besar untuk disimpan")
+        if (text.toByteArray().size > 1_000_000) throw NsException(tr("File sistem terlalu besar untuk disimpan"))
         Engine.asRoot("write_system", origin, text)
     } else if (!Engine.needsPrivilege(origin)) {
         // Tulis ke file sementara lalu rename, supaya isi lama tidak hilang bila gagal.
         val tmp = File(file.parentFile, ".nsfile-save-${System.nanoTime()}")
         try {
             tmp.writeText(text)
-            if (!tmp.renameTo(file)) throw NsException("Gagal menyimpan")
+            if (!tmp.renameTo(file)) throw NsException(tr("Gagal menyimpan"))
         } finally {
             tmp.delete()
         }
@@ -135,7 +135,7 @@ private fun ImageViewer(start: String) {
     var scale by remember(path) { mutableFloatStateOf(1f) }
     var offset by remember(path) { mutableStateOf(Offset.Zero) }
     val index = siblings.indexOf(path)
-    Page(File(path).name, actions = { TextButton({ share(context, listOf(path)) }) { Text("Bagikan") } }) {
+    Page(File(path).name, actions = { TextButton({ share(context, listOf(path)) }) { Text(tr("Bagikan")) } }) {
         Box(Modifier.weight(1f).fillMaxWidth().pointerInput(path) {
             detectTransformGestures { _, pan, zoom, _ ->
                 scale = (scale * zoom).coerceIn(1f, 8f)
@@ -147,15 +147,15 @@ private fun ImageViewer(start: String) {
             if (image != null) Image(image.asImageBitmap(), null,
                 Modifier.fillMaxSize().graphicsLayer(scaleX = scale, scaleY = scale,
                     translationX = offset.x, translationY = offset.y), contentScale = ContentScale.Fit)
-            else Text(if (result == null) "Memuat…" else "Gambar tidak bisa dibuka")
+            else Text(if (result == null) tr("Memuat…") else tr("Gambar tidak bisa dibuka"))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ path = siblings[index - 1] }, enabled = index > 0) { Text("Sebelumnya") }
+            TextButton({ path = siblings[index - 1] }, enabled = index > 0) { Text(tr("Sebelumnya")) }
             Text("${index + 1} / ${siblings.size}")
             TextButton({ editing = true }) { Text("Edit") }
             TextButton({ path = siblings[index + 1] }, enabled = index >= 0 && index < siblings.lastIndex) {
-                Text("Berikutnya")
+                Text(tr("Berikutnya"))
             }
         }
     }
@@ -198,7 +198,7 @@ private fun MediaViewer(file: File) {
                     start()
                 }
                 setOnErrorListener { _, _, _ ->
-                    Ops.say("Format tidak didukung pemutar bawaan")
+                    Ops.say(tr("Format tidak didukung pemutar bawaan"))
                     true
                 }
                 video = this
@@ -210,9 +210,9 @@ private fun MediaViewer(file: File) {
                 onValueChangeFinished = { drag?.let { video?.seekTo(it.toInt()); position = it }; drag = null })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(clock((drag ?: position).toInt()), Modifier.weight(1f))
-                TextButton({ skip(-10_000) }) { Text("-10 dtk") }
-                TextButton({ toggle() }) { Text(if (playing) "Jeda" else "Putar") }
-                TextButton({ skip(10_000) }) { Text("+10 dtk") }
+                TextButton({ skip(-10_000) }) { Text(tr("-10 dtk")) }
+                TextButton({ toggle() }) { Text(if (playing) tr("Jeda") else tr("Putar")) }
+                TextButton({ skip(10_000) }) { Text(tr("+10 dtk")) }
                 Text(clock(duration), Modifier.weight(1f), textAlign = TextAlign.End)
             }
         }
@@ -229,7 +229,7 @@ private fun PdfViewer(file: File) {
         onDispose { if (renderer != null) synchronized(renderer) { renderer.close() } }
     }
     Page(file.name) {
-        if (renderer == null) Text("PDF rusak atau terkunci password", Modifier.padding(16.dp))
+        if (renderer == null) Text(tr("PDF rusak atau terkunci password"), Modifier.padding(16.dp))
         else LazyColumn(Modifier.weight(1f)) {
             items(renderer.pageCount) { i ->
                 val page by produceState<Bitmap?>(null, i) {
@@ -248,7 +248,7 @@ private fun PdfViewer(file: File) {
                     }
                 }
                 val b = page
-                if (b != null) Image(b.asImageBitmap(), "Halaman ${i + 1}", Modifier.fillMaxWidth().padding(4.dp),
+                if (b != null) Image(b.asImageBitmap(), tr("Halaman {0}", i + 1), Modifier.fillMaxWidth().padding(4.dp),
                     contentScale = ContentScale.FillWidth)
                 else Box(Modifier.fillMaxWidth().height(400.dp))
             }
@@ -275,7 +275,7 @@ private fun HexViewer(file: File) {
                         "%08x  %s  %s".format(page.toLong() * pageSize + at, hex, ascii)
                     }
                 }
-            }.getOrDefault(listOf("Gagal membaca"))
+            }.getOrDefault(listOf(tr("Gagal membaca")))
         }
     }
     Page("Hex · ${file.name}") {
@@ -284,9 +284,9 @@ private fun HexViewer(file: File) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ page-- }, enabled = page > 0) { Text("Sebelumnya") }
+            TextButton({ page-- }, enabled = page > 0) { Text(tr("Sebelumnya")) }
             Text("${page + 1} / $pages")
-            TextButton({ page++ }, enabled = page < pages - 1) { Text("Berikutnya") }
+            TextButton({ page++ }, enabled = page < pages - 1) { Text(tr("Berikutnya")) }
         }
     }
 }
@@ -320,7 +320,7 @@ private fun ArchiveViewer(path: String) {
             out.onSuccess { Nav.go(Screen.Viewer(it, if (ext == "apk") Kind.ARCHIVE else kindFor(ext) ?: Kind.TEXT)) }
                 .onFailure {
                     if (it.message == "PASSWORD") { pending = name; asking = "view" }
-                    else Ops.say(it.message ?: "Gagal membuka")
+                    else Ops.say(it.message ?: tr("Gagal membuka"))
                 }
         }
     }
@@ -349,9 +349,9 @@ private fun ArchiveViewer(path: String) {
         found.values.sortedWith(compareByDescending<Node> { it.folder }.thenBy { it.name.lowercase() })
     }
     Page(if (dir.isEmpty()) File(path).name else dir.dropLast(1).substringAfterLast('/'),
-        actions = { TextButton({ extract(password) }) { Text("Ekstrak") } },
+        actions = { TextButton({ extract(password) }) { Text(tr("Ekstrak")) } },
         onBack = { if (dir.isEmpty()) Nav.back() else up() }) {
-        if (entries == null) Text(result?.exceptionOrNull()?.message ?: "Membaca arsip…", Modifier.padding(16.dp))
+        if (entries == null) Text(result?.exceptionOrNull()?.message ?: tr("Membaca arsip…"), Modifier.padding(16.dp))
         else key(dir) {
             LazyColumn(Modifier.weight(1f)) {
                 items(nodes, key = { it.name }) { node ->
@@ -365,7 +365,7 @@ private fun ArchiveViewer(path: String) {
         }
     }
     asking?.let { reason ->
-        Ask("Password arsip", secret = true, valid = { it.isNotEmpty() }, onDismiss = { asking = null }) {
+        Ask(tr("Password arsip"), secret = true, valid = { it.isNotEmpty() }, onDismiss = { asking = null }) {
             password = it
             if (reason == "extract") extract(it)
             if (reason == "view") preview(pending, it)

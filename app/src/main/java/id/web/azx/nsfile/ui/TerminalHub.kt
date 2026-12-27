@@ -62,7 +62,7 @@ private suspend fun disablePhantomKiller(): String = withContext(Dispatchers.IO)
         }
         s.close()
     }
-    if (out.trim().toString() == "false") "Pembatas proses anak sudah dimatikan" else "Gagal mematikan pembatas"
+    if (out.trim().toString() == "false") tr("Pembatas proses anak sudah dimatikan") else tr("Gagal mematikan pembatas")
 }
 
 @Composable
@@ -70,33 +70,33 @@ private fun ManualInstall(m: Module, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var path by remember { mutableStateOf("/sdcard/Download/${Modules.fileName(m)}") }
-    var note by remember { mutableStateOf("Unduh filenya lewat browser atau curl, lalu tekan Pasang.") }
+    var note by remember { mutableStateOf(tr("Unduh file, lalu tekan Pasang.")) }
     fun copy(curl: Boolean) {
         scope.launch {
             note = withContext(Dispatchers.IO) { runCatching { Modules.url(m) } }.fold({
                 copyText(context, if (curl) "curl -L -o '$path' '$it'" else it)
-                "Tersalin"
-            }, { "Gagal mengambil link: ${it.message}" })
+                tr("Tersalin")
+            }, { tr("Gagal mengambil link: {0}", it.message) })
         }
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Pasang ${m.label} manual") },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(tr("Pasang {0} manual", m.label)) },
         text = {
             Column {
                 Text(note)
-                OutlinedTextField(path, { path = it }, label = { Text("Lokasi file") })
+                OutlinedTextField(path, { path = it }, label = { Text(tr("Lokasi file")) })
                 Row {
-                    TextButton({ copy(false) }) { Text("Salin link") }
-                    TextButton({ copy(true) }) { Text("Salin curl") }
+                    TextButton({ copy(false) }) { Text(tr("Salin link")) }
+                    TextButton({ copy(true) }) { Text(tr("Salin curl")) }
                 }
             }
         },
-        confirmButton = { TextButton({ onDismiss(); Modules.install(m, File(path.trim())) }) { Text("Pasang") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } })
+        confirmButton = { TextButton({ onDismiss(); Modules.install(m, File(path.trim())) }) { Text(tr("Pasang")) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } })
 }
 
 @Composable
-fun ModulePage(onClose: () -> Unit, onDesktop: () -> Unit) {
-    BackHandler(onBack = onClose)
+fun ModulePage(onBack: () -> Unit, onClose: () -> Unit, onDesktop: () -> Unit) {
+    BackHandler(onBack = onBack)
     val installed by Modules.installed.collectAsState()
     val status by Modules.status.collectAsState()
     val sessions by Terminals.sessions.collectAsState()
@@ -109,85 +109,84 @@ fun ModulePage(onClose: () -> Unit, onDesktop: () -> Unit) {
     var restore by remember { mutableStateOf<Pair<Module, File>?>(null) }
     var manual by remember { mutableStateOf<Module?>(null) }
     LaunchedEffect(Unit) { Modules.refresh() }
-    Page("Modul & sesi", onBack = onClose) {
+    Page(tr("Modul dan sesi"), onBack = onBack) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             status?.let { s ->
                 Line(s) {
                     if (!busy) TextButton({ Modules.status.value = null }) { Text("OK") }
-                    else if (!s.startsWith("Menghapus")) TextButton({ Modules.cancel() }) { Text("Batal") }
+                    else if (!s.startsWith(tr("Menghapus"))) TextButton({ Modules.cancel() }) { Text(tr("Batal")) }
                 }
             }
-            Head("Sesi aktif (${sessions.size})")
+            Head(tr("Sesi aktif"))
             sessions.forEach { s ->
                 Line(s.title) {
-                    TextButton({ TerminalRequest.current = s.id; onClose() }) { Text("Buka") }
-                    TextButton({ Terminals.close(s) }) { Text("Tutup") }
+                    TextButton({ TerminalRequest.current = s.id; onClose() }) { Text(tr("Buka")) }
+                    TextButton({ Terminals.close(s) }) { Text(tr("Tutup")) }
                 }
             }
             Head("Desktop")
             val desk = Modules.desktop
             val hasDesk = desk.id in installed
-            Line("Desktop ringan", (if (hasDesk) "Terpasang" else "Alpine + XFCE minimal, terpasang ${Modules.moduleSize[desk.id]}") +
-                " • X11, tanpa VNC") {}
+            Line("Desktop", (if (hasDesk) tr("Terpasang") else tr("Ukuran {0}", Modules.moduleSize[desk.id])) +
+                "") {}
             Row(Modifier.padding(horizontal = 8.dp)) {
                 if (hasDesk) {
-                    Button(onDesktop, enabled = !busy) { Text("Jalankan desktop") }
+                    Button(onDesktop, enabled = !busy) { Text(tr("Jalankan desktop")) }
                     TextButton({ openModule(desk); onClose() }, enabled = !busy) { Text("Shell") }
-                    TextButton({ more = desk }, enabled = !busy) { Text("Lainnya") }
+                    TextButton({ more = desk }, enabled = !busy) { Text(tr("Lainnya")) }
                 } else {
-                    Button({ Modules.install(desk) }, enabled = !busy) { Text("Install desktop") }
+                    Button({ Modules.install(desk) }, enabled = !busy) { Text(tr("Pasang desktop")) }
                     TextButton({ manual = desk }, enabled = !busy) { Text("Manual") }
                 }
             }
-            Head("Modul rekomendasi • kosong ${fmtSize(context, Modules.freeSpace())}")
-            Line("Opsional", "Shell biasa, ADB, dan Root tetap jalan tanpa memasang modul.") {}
+            Head(tr("Modul · {0} tersedia", fmtSize(context, Modules.freeSpace())))
             Modules.all.filter { it != Modules.desktop }.forEach { m ->
                 val has = m.id in installed
                 val info by key(m.id) {
-                    produceState("Mengecek ukuran…", has) {
+                    produceState(tr("Mengecek ukuran…"), has) {
                         value = withContext(Dispatchers.IO) {
-                            if (has) "Terpasang • ${fmtSize(context, Modules.stat(m).bytes)}"
+                            if (has) tr("Terpasang · {0}", fmtSize(context, Modules.stat(m).bytes))
                             else {
                                 val n = Modules.downloadSize(m)
-                                val down = if (n > 0) fmtSize(context, n) else "tidak diketahui"
-                                "Unduh $down • terpasang ${Modules.moduleSize[m.id]}"
+                                val down = if (n > 0) fmtSize(context, n) else tr("tidak diketahui")
+                                tr("Unduhan {0}", down)
                             }
                         }
                     }
                 }
                 Line(m.label, info) {
                     if (has) {
-                        TextButton({ openModule(m); onClose() }) { Text("Buka") }
-                        TextButton({ more = m }, enabled = !busy) { Text("Lainnya") }
+                        TextButton({ openModule(m); onClose() }) { Text(tr("Buka")) }
+                        TextButton({ more = m }, enabled = !busy) { Text(tr("Lainnya")) }
                     } else {
-                        TextButton({ Modules.install(m) }, enabled = !busy) { Text("Unduh") }
+                        TextButton({ Modules.install(m) }, enabled = !busy) { Text(tr("Unduh")) }
                         TextButton({ manual = m }, enabled = !busy) { Text("Manual") }
                     }
                 }
             }
-            if (backups.isNotEmpty()) Head("Backup tersimpan")
+            if (backups.isNotEmpty()) Head(tr("Cadangan tersimpan"))
             backups.forEach { f ->
                 Modules.all.find { f.name.startsWith(it.id + "-") }?.let { m ->
                     Line(f.name, fmtSize(context, f.length())) {
-                        TextButton({ restore = m to f }, enabled = !busy) { Text("Pulihkan") }
+                        TextButton({ restore = m to f }, enabled = !busy) { Text(tr("Pulihkan")) }
                     }
                 }
             }
-            Head("Bahasa pemrograman & alat")
-            Modules.packages.forEach { p -> Line(p.first, "Perkiraan ${Modules.packageSize[p.first]}") { TextButton({ pick = p }) { Text("Pasang") } } }
+            Head(tr("Bahasa dan alat"))
+            Modules.packages.forEach { p -> Line(tr(p.first), "${Modules.packageSize[p.first]}") { TextButton({ pick = p }) { Text(tr("Pasang")) } } }
         }
     }
-    more?.let { m -> Menu(m.label, listOf("Backup" to { Modules.backup(m) }, "Hapus" to { delete = m })) { more = null } }
+    more?.let { m -> Menu(m.label, listOf(tr("Cadangkan") to { Modules.backup(m) }, tr("Hapus") to { delete = m })) { more = null } }
     restore?.let { (m, f) ->
-        Confirm("Pulihkan ${m.label}?", "Isi modul saat ini diganti dengan ${f.name}.", { restore = null }) { Modules.restore(m, f) }
+        Confirm(tr("Pulihkan {0}?", m.label), tr("Isi modul saat ini diganti dengan {0}.", f.name), { restore = null }) { Modules.restore(m, f) }
     }
     manual?.let { m -> ManualInstall(m) { manual = null } }
     pick?.let { (name, spec) ->
         val targets = Modules.all.filter { it.id in installed }
-        if (targets.isEmpty()) Info(name, "Pasang Termux atau salah satu Linux dulu.", { pick = null })
-        else Menu("Pasang $name di…", targets.map { m -> m.label to { openModule(m, Modules.command(m, spec)); onClose() } }) { pick = null }
+        if (targets.isEmpty()) Info(name, tr("Pasang Termux atau salah satu Linux dulu."), { pick = null })
+        else Menu(tr("Pasang {0} di…", tr(name)), targets.map { m -> m.label to { openModule(m, Modules.command(m, spec)); onClose() } }) { pick = null }
     }
-    delete?.let { m -> Confirm("Hapus ${m.label}?", "Semua file di dalam modul ini hilang.", { delete = null }) { Modules.remove(listOf(m)) } }
+    delete?.let { m -> Confirm(tr("Hapus {0}?", m.label), tr("Semua file di dalam modul ini hilang."), { delete = null }) { Modules.remove(listOf(m)) } }
 }
 
 @Composable
@@ -211,15 +210,15 @@ fun TerminalSettings(onClose: () -> Unit) {
         stats = null
         stats = withContext(Dispatchers.IO) { Modules.all.filter { it.id in installed }.map { it to Modules.stat(it) } }
     }
-    Page("Pengaturan terminal", onBack = onClose) {
+    Page(tr("Pengaturan terminal"), onBack = onClose) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Head("Tampilan & sesi")
-            Line("Ukuran huruf: ${font.toInt()}") {}
+            Head(tr("Tampilan dan sesi"))
+            Line(tr("Ukuran huruf: {0}", font.toInt())) {}
             Slider(font, { font = it; TermOptions.font = it.toInt() }, Modifier.padding(horizontal = 16.dp), valueRange = 8f..28f)
-            Line("Akses /sdcard di modul", "Berlaku untuk sesi baru") { Switch(sdcard, { sdcard = it; TermOptions.sdcard = it }) }
-            Line("Layar tetap menyala") { Switch(awake, { awake = it; TermOptions.awake = it }) }
-            Head("Proses latar belakang")
-            Line("Anti kill sesi", "Sesi tetap jalan saat layar mati. Baterai lebih boros.") {
+            Line(tr("Akses /sdcard di modul"), "") { Switch(sdcard, { sdcard = it; TermOptions.sdcard = it }) }
+            Line(tr("Layar tetap menyala")) { Switch(awake, { awake = it; TermOptions.awake = it }) }
+            Head(tr("Proses latar belakang"))
+            Line(tr("Jaga sesi tetap aktif"), "") {
                 Switch(anti, {
                     anti = it
                     TermOptions.antiKill = it
@@ -227,25 +226,25 @@ fun TerminalSettings(onClose: () -> Unit) {
                     if (it) allowBattery(context)
                 })
             }
-            Line("Pembatas proses anak (Android 12+)", if (adbOn) "Matikan lewat ADB" else "Sambungkan ADB dulu") {
-                TextButton({ scope.launch { result = disablePhantomKiller() } }, enabled = adbOn) { Text("Matikan") }
+            Line(tr("Pembatas proses anak"), if (adbOn) tr("Matikan lewat ADB") else tr("Sambungkan ADB dulu")) {
+                TextButton({ scope.launch { result = disablePhantomKiller() } }, enabled = adbOn) { Text(tr("Matikan")) }
             }
             result?.let { Line(it) {} }
-            Head("Statistik modul")
+            Head(tr("Statistik modul"))
             val list = stats
-            if (list == null) Line("Menghitung…") {} else {
-                Line("Total: ${list.size} modul", "${list.sumOf { it.second.files }} file • ${fmtSize(context, list.sumOf { it.second.bytes })}") {}
+            if (list == null) Line(tr("Menghitung…")) {} else {
+                Line(tr("Total: {0} modul", list.size), tr("{0} file · {1}", list.sumOf { it.second.files }, fmtSize(context, list.sumOf { it.second.bytes }))) {}
                 list.forEach { (m, s) ->
-                    Line(m.label, "${s.files} file • ${fmtSize(context, s.bytes)}" + (s.packages?.let { " • $it paket" } ?: "")) {}
+                    Line(m.label, tr("{0} file · {1}", s.files, fmtSize(context, s.bytes)) + (s.packages?.let { tr(" · {0} paket", it) } ?: "")) {}
                 }
             }
             status?.let { Line(it) {} }
             TextButton({ reset = true }, Modifier.padding(8.dp), enabled = !busy) {
-                Text("Reset semua modul", color = MaterialTheme.colorScheme.error)
+                Text(tr("Reset semua modul"), color = MaterialTheme.colorScheme.error)
             }
         }
     }
-    if (reset) Confirm("Reset semua modul?", "Semua modul, paket, dan file di dalamnya dihapus permanen.", { reset = false }) {
+    if (reset) Confirm(tr("Reset semua modul?"), tr("Semua modul, paket, dan file di dalamnya dihapus permanen."), { reset = false }) {
         Modules.remove(Modules.all)
     }
 }

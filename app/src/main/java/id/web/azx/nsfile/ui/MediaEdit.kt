@@ -34,53 +34,43 @@ private fun output(source: File, ext: String): File {
 
 private fun saved(context: Context, f: File) {
     MediaScannerConnection.scanFile(context, arrayOf(f.path), null, null)
-    Ops.say("Tersimpan: ${f.name}")
+    Ops.say(tr("Tersimpan: {0}", f.name))
 }
 
-/** Edit lanjutan: dijalankan di modul terminal yang sudah diunduh. */
+/** Edit lanjutan: dijalankan di modul tambahan. */
 @Composable
 private fun Advanced(file: File, video: Boolean, onDismiss: () -> Unit) {
-    LaunchedEffect(Unit) { Modules.refresh() }
-    val installed by Modules.installed.collectAsState()
+    LaunchedEffect(Unit) { Addons.refresh() }
+    val installed by Addons.installed.collectAsState()
     var task by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val targets = Modules.all.filter { it.id in installed }
-    val shared = Environment.getExternalStorageDirectory().path
-    val problem = when {
-        targets.isEmpty() -> "Unduh modul dulu: Terminal → Modul. Alpine paling ringan."
-        !TermOptions.sdcard -> "Aktifkan dulu akses /sdcard di pengaturan terminal."
-        !file.path.startsWith(shared) -> "Salin file ke penyimpanan internal dulu."
-        else -> null
+    val addon = if (video) Addons.MEDIA else Addons.IMAGE
+    fun start(spec: String) {
+        val (ext, args) = spec.split("|")
+        val command = if (video) "ffmpeg -nostdin -n -i \"${'$'}in\" $args \"${'$'}out\""
+            else "magick \"${'$'}in\" ${args.replace("2048x2048>", "'2048x2048>'")} \"${'$'}out\""
+        Addons.convert(addon, listOf(file to output(file, ext)), command)
     }
     // label → "ekstensi hasil|argumen"
-    val actions = if (video) listOf("Kompres 720p" to "mp4|-vf scale=-2:720 -b:v 1500k",
-        "Ambil audio MP3" to "mp3|-vn", "Jadikan GIF" to "gif|-vf fps=10,scale=480:-1",
-        "Percepat 2x (tanpa suara)" to "mp4|-vf setpts=0.5*PTS -an", "Kurangi guncangan" to "mp4|-vf deshake")
-    else listOf("Perbaiki otomatis" to "jpg|-auto-level -auto-gamma", "Pertajam" to "jpg|-sharpen 0x1.5",
-        "Perbesar 2x" to "png|-filter Lanczos -resize 200%", "Efek sketsa" to "png|-colorspace gray -sketch 0x20+120",
-        "Kompres" to "jpg|-resize 2048x2048> -quality 75")
-    if (problem != null) Info("Edit lanjutan", problem, onDismiss)
-    else if (task == null) AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Lanjutan (${if (video) "FFmpeg" else "ImageMagick"})") },
-        text = { Column { actions.forEach { a -> TextButton({ task = a }, Modifier.fillMaxWidth()) { Text(a.first) } } } },
-        confirmButton = { TextButton(onDismiss) { Text("Tutup") } })
-    task?.let { (name, spec) ->
-        Menu("$name di modul…", targets.map { m ->
-            m.label to {
-                val (ext, args) = spec.split("|")
-                fun guest(f: File) = shellQuote("/sdcard" + f.path.removePrefix(shared))
-                val pkg = if (video) "ffmpeg|ffmpeg|ffmpeg-free|ffmpeg|ffmpeg"
-                    else "imagemagick|imagemagick|ImageMagick|imagemagick|imagemagick"
-                val tool = if (video) "ffmpeg" else "convert"
-                val input = guest(file)
-                val out = guest(output(file, ext))
-                val run = if (video) "ffmpeg -n -i $input $args $out"
-                    else "convert $input ${args.replace("2048x2048>", "'2048x2048>'")} $out"
-                TerminalRequest.current = Terminals.open(Access.APP, shared, m,
-                    "command -v $tool >/dev/null || { ${Modules.command(m, pkg)}; } && $run").id
-                Nav.go(Screen.Terminal)
+    val actions = if (video) listOf(tr("Kompres 720p") to "mp4|-vf scale=-2:720 -b:v 1500k",
+        tr("Ambil audio MP3") to "mp3|-vn", tr("Jadikan GIF") to "gif|-vf fps=10,scale=480:-1",
+        tr("Percepat 2x") to "mp4|-vf setpts=0.5*PTS -an", tr("Kurangi guncangan") to "mp4|-vf deshake")
+    else listOf(tr("Perbaiki otomatis") to "jpg|-auto-level -auto-gamma", tr("Pertajam") to "jpg|-sharpen 0x1.5",
+        tr("Perbesar 2x") to "png|-filter Lanczos -resize 200%", tr("Efek sketsa") to "png|-colorspace gray -sketch 0x20+120",
+        tr("Kompres") to "jpg|-resize 2048x2048> -quality 75")
+    val chosen = task
+    if (chosen == null) AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(tr("Lanjutan")) },
+        text = {
+            Column {
+                actions.forEach { a ->
+                    TextButton({
+                        if (addon.id in installed) { onDismiss(); start(a.second) } else task = a
+                    }, Modifier.fillMaxWidth()) { Text(a.first) }
+                }
             }
-        }, onDismiss)
-    }
+        },
+        confirmButton = { TextButton(onDismiss) { Text(tr("Tutup")) } })
+    else AddonDialog(addon, onDismiss) { start(chosen.second) }
 }
 
 private val PENS = listOf(Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE, Color.BLACK, Color.WHITE)
@@ -124,8 +114,8 @@ fun PhotoEditor(file: File, onClose: () -> Unit) {
     fun light(v: Float) = filter(ColorMatrix().apply { setScale(v, v, v, 1f) })
     val back: () -> Unit = { if (history.size > 1) leaving = true else onClose() }
     BackHandler(onBack = back)
-    Page("Edit foto", onBack = back, actions = {
-        TextButton({ history.removeLastOrNull() }, enabled = history.size > 1) { Text("Urungkan") }
+    Page(tr("Edit foto"), onBack = back, actions = {
+        TextButton({ history.removeLastOrNull() }, enabled = history.size > 1) { Text(tr("Urungkan")) }
         TextButton({
             val b = history.lastOrNull() ?: return@TextButton
             val png = file.extension.lowercase() == "png"
@@ -138,12 +128,12 @@ fun PhotoEditor(file: File, onClose: () -> Unit) {
                         }
                     }.getOrDefault(false)
                 }
-                if (ok) { saved(context, out); onClose() } else Ops.say("Gagal menyimpan")
+                if (ok) { saved(context, out); onClose() } else Ops.say(tr("Gagal menyimpan"))
             }
-        }, enabled = history.isNotEmpty()) { Text("Simpan") }
+        }, enabled = history.isNotEmpty()) { Text(tr("Simpan")) }
     }) {
         val image = history.lastOrNull()
-        if (image == null) Text(if (failed) "Gambar tidak bisa dibuka" else "Memuat…", Modifier.weight(1f).padding(16.dp))
+        if (image == null) Text(if (failed) tr("Gambar tidak bisa dibuka") else tr("Memuat…"), Modifier.weight(1f).padding(16.dp))
         else androidx.compose.foundation.Canvas(Modifier.weight(1f).fillMaxWidth().pointerInput(image, crop, pen) {
             fun toImage(x: Float, y: Float): PointF {
                 val s = minOf(size.width.toFloat() / image.width, size.height.toFloat() / image.height)
@@ -180,20 +170,20 @@ fun PhotoEditor(file: File, onClose: () -> Unit) {
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton({ crop = false; area = null }) { Text(if (!crop) "● Coret" else "Coret") }
-            TextButton({ crop = true }) { Text(if (crop) "● Potong" else "Potong") }
+            TextButton({ crop = false; area = null }) { Text(if (!crop) tr("● Coret") else tr("Coret")) }
+            TextButton({ crop = true }) { Text(if (crop) tr("● Potong") else tr("Potong")) }
             area?.takeIf { it.width() >= 1 && it.height() >= 1 }?.let { r ->
                 Button({
                     push(Bitmap.createBitmap(image!!, r.left.toInt(), r.top.toInt(), r.width().toInt(), r.height().toInt()))
                     area = null
-                }) { Text("Terapkan") }
+                }) { Text(tr("Terapkan")) }
             }
-            TextButton({ area = null; transform(Matrix().apply { postRotate(90f) }) }) { Text("Putar") }
-            TextButton({ area = null; transform(Matrix().apply { postScale(-1f, 1f) }) }) { Text("Cermin") }
-            TextButton({ filter(ColorMatrix().apply { setSaturation(0f) }) }) { Text("Hitam-putih") }
-            TextButton({ light(1.15f) }) { Text("Terang") }
-            TextButton({ light(.85f) }) { Text("Gelap") }
-            TextButton({ advanced = true }) { Text("Lanjutan…") }
+            TextButton({ area = null; transform(Matrix().apply { postRotate(90f) }) }) { Text(tr("Putar")) }
+            TextButton({ area = null; transform(Matrix().apply { postScale(-1f, 1f) }) }) { Text(tr("Cermin")) }
+            TextButton({ filter(ColorMatrix().apply { setSaturation(0f) }) }) { Text(tr("Hitam-putih")) }
+            TextButton({ light(1.15f) }) { Text(tr("Terang")) }
+            TextButton({ light(.85f) }) { Text(tr("Gelap")) }
+            TextButton({ advanced = true }) { Text(tr("Lanjutan…")) }
         }
         if (!crop) Row(Modifier.padding(8.dp)) {
             PENS.forEach { c ->
@@ -203,7 +193,7 @@ fun PhotoEditor(file: File, onClose: () -> Unit) {
         }
     }
     if (advanced) Advanced(file, false) { advanced = false }
-    if (leaving) Confirm("Buang perubahan?", "Perubahan belum disimpan.", { leaving = false }, onClose)
+    if (leaving) Confirm(tr("Buang perubahan?"), tr("Perubahan belum disimpan."), { leaving = false }, onClose)
 }
 
 /** Potong tanpa encode ulang: cepat, titik awal mengikuti keyframe terdekat sebelumnya. */
@@ -269,7 +259,7 @@ fun VideoEditor(file: File, onClose: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
     BackHandler { if (!busy) onClose() }
-    Page("Edit video", onBack = { if (!busy) onClose() }, actions = {
+    Page(tr("Edit video"), onBack = { if (!busy) onClose() }, actions = {
         TextButton({
             busy = true
             val out = output(file, "mp4")
@@ -280,9 +270,9 @@ fun VideoEditor(file: File, onClose: () -> Unit) {
                 }
                 busy = false
                 if (result.isSuccess) { saved(context, out); onClose() }
-                else Ops.say("Format ini tidak bisa dipotong langsung, coba Lanjutan")
+                else Ops.say(tr("Format ini tidak bisa dipotong langsung, coba Lanjutan"))
             }
-        }, enabled = !busy && duration > 0) { Text(if (busy) "Menyimpan…" else "Simpan") }
+        }, enabled = !busy && duration > 0) { Text(if (busy) tr("Menyimpan…") else tr("Simpan")) }
     }) {
         AndroidView(factory = { c ->
             VideoView(c).apply {
@@ -292,22 +282,22 @@ fun VideoEditor(file: File, onClose: () -> Unit) {
                     range = 0f..duration
                     seekTo(1)
                 }
-                setOnErrorListener { _, _, _ -> Ops.say("Format tidak didukung pemutar bawaan"); true }
+                setOnErrorListener { _, _, _ -> Ops.say(tr("Format tidak didukung pemutar bawaan")); true }
                 video = this
             }
         }, modifier = Modifier.weight(1f).fillMaxWidth(), onRelease = { it.stopPlayback() })
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Text("Potong: %.1f – %.1f detik".format(range.start / 1000, range.endInclusive / 1000))
+            Text(tr("Potong: %.1f – %.1f detik").format(range.start / 1000, range.endInclusive / 1000))
             RangeSlider(range, {
                 video?.pause()
                 video?.seekTo((if (it.start != range.start) it.start else it.endInclusive).toInt())
                 range = it
             }, valueRange = 0f..duration.coerceAtLeast(1f))
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ video?.let { if (it.isPlaying) it.pause() else it.start() } }) { Text("Putar / jeda") }
-                TextButton({ turn = (turn + 90) % 360 }) { Text("Rotasi $turn°") }
-                TextButton({ mute = !mute }) { Text(if (mute) "Suara: buang" else "Suara: simpan") }
-                TextButton({ advanced = true }) { Text("Lanjutan…") }
+                TextButton({ video?.let { if (it.isPlaying) it.pause() else it.start() } }) { Text(tr("Putar / jeda")) }
+                TextButton({ turn = (turn + 90) % 360 }) { Text(tr("Rotasi {0}°", turn)) }
+                TextButton({ mute = !mute }) { Text(if (mute) tr("Suara: buang") else tr("Suara: simpan")) }
+                TextButton({ advanced = true }) { Text(tr("Lanjutan…")) }
             }
         }
     }

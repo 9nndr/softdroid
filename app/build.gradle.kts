@@ -10,8 +10,8 @@ android {
     applicationId = "id.web.azx.nsfile"
     minSdk = 26
     targetSdk = 35
-    versionCode = 12
-    versionName = "2.8"
+    versionCode = 13
+    versionName = "2.9"
   }
   buildFeatures { compose = true }
   signingConfigs {

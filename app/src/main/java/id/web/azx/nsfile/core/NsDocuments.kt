@@ -74,7 +74,7 @@ class NsDocuments : DocumentsProvider() {
     }
 
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
-        if (mode != "r") throw FileNotFoundException("Hanya baca")
+        if (mode != "r") throw FileNotFoundException(tr("Hanya baca"))
         return ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.MODE_READ_ONLY)
     }
 }

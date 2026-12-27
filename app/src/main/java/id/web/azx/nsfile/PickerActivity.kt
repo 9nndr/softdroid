@@ -69,7 +69,7 @@ class PickerActivity : ComponentActivity() {
             }
             setResult(RESULT_OK, result)
             finish()
-        }.onFailure { Toast.makeText(this, "File ini tidak bisa dikirim", Toast.LENGTH_LONG).show() }
+        }.onFailure { Toast.makeText(this, tr("File ini tidak bisa dikirim"), Toast.LENGTH_LONG).show() }
     }
 }
 
@@ -84,7 +84,7 @@ private fun Picker(types: List<String>, multiple: Boolean, cancel: () -> Unit, d
     val home = BrowserState.home
     val places = remember {
         val cards = storageVolumes(context).filter { !it.primary }.map { it.path to it.name }
-        listOf(home to "Internal", "$home/Download" to "Download", "$home/DCIM" to "Kamera") + cards
+        listOf(home to "Internal", "$home/Download" to "Download", "$home/DCIM" to tr("Kamera")) + cards
     }
     // null = daftar file terbaru.
     var dir by rememberSaveable { mutableStateOf<String?>(null) }
@@ -107,11 +107,11 @@ private fun Picker(types: List<String>, multiple: Boolean, cancel: () -> Unit, d
     }
     BackHandler(dir != null) { up() }
 
-    val title = dir?.let { path -> places.find { it.first == path }?.second ?: File(path).name } ?: "Pilih file"
+    val title = dir?.let { path -> places.find { it.first == path }?.second ?: File(path).name } ?: tr("Pilih file")
     Page(title, onBack = { up() }) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = dir == null, onClick = { dir = null }, label = { Text("Terbaru") })
+            FilterChip(selected = dir == null, onClick = { dir = null }, label = { Text(tr("Terbaru")) })
             places.forEach { (path, name) ->
                 FilterChip(selected = dir == path, onClick = { dir = path }, label = { Text(name) })
             }
@@ -120,7 +120,7 @@ private fun Picker(types: List<String>, multiple: Boolean, cancel: () -> Unit, d
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
                 list == null -> CircularProgressIndicator()
-                list.isEmpty() -> Text("Tidak ada file yang cocok")
+                list.isEmpty() -> Text(tr("Tidak ada file yang cocok"))
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(list, key = { it.path }) { item ->
                         Tile({
@@ -138,6 +138,6 @@ private fun Picker(types: List<String>, multiple: Boolean, cancel: () -> Unit, d
             }
         }
         if (selected.isNotEmpty()) Button({ done(selected.map { File(it) }) },
-            Modifier.fillMaxWidth().padding(12.dp)) { Text("Pilih (${selected.size})") }
+            Modifier.fillMaxWidth().padding(12.dp)) { Text(tr("Pilih {0} file", selected.size)) }
     }
 }

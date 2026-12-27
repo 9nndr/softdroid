@@ -59,7 +59,7 @@ class TermSession(val kind: Access, private val cwd: String, val id: Int,
         val launch = module?.let { Modules.launch(it, TermOptions.sdcard) }
         launch?.let { env.putAll(it.second) }
         val r = Native.ptySpawn(launch?.first ?: argv, env.map { "${it.key}=${it.value}" }.toTypedArray(), cwd, rows, cols)
-        if (r < 0) throw NsException("Tidak bisa membuat PTY")
+        if (r < 0) throw NsException(tr("Tidak bisa membuat PTY"))
         synchronized(this) {
             fd = r.toInt()
             pid = (r shr 32).toInt()
@@ -80,7 +80,7 @@ class TermSession(val kind: Access, private val cwd: String, val id: Int,
             pid = -1
             f to p
         }.let { (f, p) -> Native.ptyFinish(f, p) }
-        if (alive) print("\r\n[proses selesai: $code]\r\n".toByteArray())
+        if (alive) print(tr("\r\n[proses selesai: {0}]\r\n", code).toByteArray())
     }
 
     private fun runAdb() {
@@ -93,7 +93,7 @@ class TermSession(val kind: Access, private val cwd: String, val id: Int,
             when (id) {
                 ShellV2.STDOUT, ShellV2.STDERR -> print(data)
                 ShellV2.EXIT -> {
-                    print("\r\n[proses selesai: ${data.firstOrNull()?.toInt() ?: 0}]\r\n".toByteArray())
+                    print(tr("\r\n[proses selesai: {0}]\r\n", data.firstOrNull()?.toInt() ?: 0).toByteArray())
                     done = true
                 }
             }

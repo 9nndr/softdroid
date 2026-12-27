@@ -1,5 +1,6 @@
 package id.web.azx.nsfile.term
 
+import id.web.azx.nsfile.core.tr
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import id.web.azx.nsfile.core.Engine
@@ -72,17 +73,17 @@ object Desktop {
         error.value = null
         try {
             check(File(root, "usr/bin/Xvfb").exists()) {
-                "Paket X11 belum ada. Hapus modul Desktop (Lainnya → Hapus), lalu Install desktop lagi."
+                tr("Paket X11 belum ada. Pasang ulang modul Desktop.")
             }
             val release = runCatching { File(root, "etc/alpine-release").readText().trim() }.getOrDefault("")
             check(release.startsWith("$ALPINE.")) {
-                "Desktop terpasang di Alpine $release, yang membuat layar hitam. Hapus modul Desktop " +
-                    "(Lainnya → Hapus), lalu Install desktop lagi."
+                tr("Desktop terpasang di Alpine {0}. ", release) +
+                    tr("Pasang ulang modul Desktop.")
             }
             clean()
             theme()
             val fb = File(root, "tmp/nsd/fb")
-            check(fb.mkdirs()) { "Tidak bisa membuat folder kerja" }
+            check(fb.mkdirs()) { tr("Tidak bisa membuat folder kerja") }
             File(root, "tmp/.X11-unix").mkdirs()
             val (argv, env) = Modules.launch(Modules.desktop, TermOptions.sdcard)
             val pb = ProcessBuilder(*argv).redirectErrorStream(true).redirectOutput(log)
@@ -110,7 +111,7 @@ object Desktop {
             thread { connect(p, File(fb, "Xvfb_screen0")) }
             thread {
                 p.waitFor()
-                fail(p, "Desktop berhenti")
+                fail(p, tr("Desktop berhenti"))
             }
         } catch (e: Exception) {
             stop()
@@ -138,7 +139,7 @@ object Desktop {
             }
             Thread.sleep(200)
         }
-        fail(p, "Desktop tidak mau jalan. $last")
+        fail(p, tr("Desktop tidak mau jalan. {0}", last))
     }
 
     @Synchronized
@@ -163,7 +164,7 @@ object Desktop {
         KeepAlive.update()
     }
 
-    fun logText(): String = runCatching { log.readText().takeLast(6000) }.getOrDefault("").ifBlank { "Log masih kosong" }
+    fun logText(): String = runCatching { log.readText().takeLast(6000) }.getOrDefault("").ifBlank { tr("Log masih kosong") }
 
     /** Semua perintah X dikirim dari satu thread. */
     fun input(action: X11.() -> Unit) {

@@ -10,6 +10,7 @@ class Prefs(context: Context) {
     var sortDesc: Boolean get() = p.getBoolean("desc", false); set(v) = p.edit().putBoolean("desc", v).apply()
     var grid: Boolean get() = p.getBoolean("grid", false); set(v) = p.edit().putBoolean("grid", v).apply()
     var useTrash: Boolean get() = p.getBoolean("trash", true); set(v) = p.edit().putBoolean("trash", v).apply()
+    var language: Int get() = p.getInt("lang", 0); set(v) = p.edit().putInt("lang", v).apply()
     var theme: Int get() = p.getInt("theme", 1); set(v) = p.edit().putInt("theme", v).apply()
     var useRoot: Boolean get() = p.getBoolean("root", false); set(v) = p.edit().putBoolean("root", v).apply()
     var adbAuto: Boolean get() = p.getBoolean("adbAuto", false); set(v) = p.edit().putBoolean("adbAuto", v).apply()

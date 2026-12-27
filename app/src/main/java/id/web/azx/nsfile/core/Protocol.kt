@@ -3,7 +3,7 @@ package id.web.azx.nsfile.core
 import java.io.ByteArrayOutputStream
 
 /** Logika murni (tanpa Android) supaya bisa diuji di JVM biasa. */
-class NsException(message: String) : Exception(message)
+class NsException(message: String) : Exception(coreMessage(message))
 
 data class Item(val dir: Boolean, val size: Long, val time: Long, val mode: Int, val link: Boolean, val path: String) {
     val name: String get() = path.substringAfterLast('/')
@@ -71,7 +71,7 @@ object Helper {
         }
 
         fun failure() = NsException(
-            "Helper gagal: " + (noise.toString() + line.toString("UTF-8")).trim().ifEmpty { "koneksi terputus" }.take(300))
+            tr("Helper gagal: ") + (noise.toString() + line.toString("UTF-8")).trim().ifEmpty { tr("koneksi terputus") }.take(300))
     }
 }
 
@@ -100,7 +100,7 @@ object ShellV2 {
             while (pending.size - at >= 5) {
                 var len = 0
                 for (i in 0..3) len = len or ((pending[at + 1 + i].toInt() and 0xff) shl (8 * i))
-                if (len < 0 || len > 1 shl 22) throw NsException("Paket shell rusak")
+                if (len < 0 || len > 1 shl 22) throw NsException(tr("Paket shell rusak"))
                 if (pending.size - at - 5 < len) break
                 onPacket(pending[at].toInt(), pending.copyOfRange(at + 5, at + 5 + len))
                 at += 5 + len

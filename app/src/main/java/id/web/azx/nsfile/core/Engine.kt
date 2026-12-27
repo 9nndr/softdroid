@@ -80,7 +80,7 @@ object Engine {
     /** Perintah yang wajib root (mount, tulis file sistem); ADB shell tidak cukup. Blocking. */
     fun asRoot(cmd: String, vararg args: String): String {
         if (!rootAllowed || !hasRoot()) {
-            throw NsException("Butuh root. Aktifkan \"Pakai root (su)\" di Akses ADB / root. ADB saja tidak cukup.")
+            throw NsException(tr("Butuh root. Aktifkan \"Pakai root\" di ADB dan root"))
         }
         return unwrap(root(listOf(cmd) + args) {})
     }
@@ -137,7 +137,7 @@ object Engine {
             }
         } catch (e: IOException) {
             Adb.lost()
-            throw NsException("Koneksi ADB terputus: ${e.message}")
+            throw NsException(tr("Koneksi ADB terputus: {0}", e.message))
         } finally {
             if (long) current = null
         }
@@ -158,7 +158,7 @@ object Engine {
                 reader.feed(buf, n)?.let { return it }
             }
         } catch (e: IOException) {
-            throw NsException("Root gagal: ${e.message}")
+            throw NsException(tr("Root gagal: {0}", e.message))
         } finally {
             p.destroy()
             if (long) current = null

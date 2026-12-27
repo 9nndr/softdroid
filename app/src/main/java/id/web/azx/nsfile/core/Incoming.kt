@@ -22,14 +22,14 @@ fun receive(context: Context, intent: Intent) {
     // menyalin file privat (mis. kunci ADB) ke folder Download.
     val own = setOf(context.packageName + ".files", context.packageName + ".documents")
     val uris = sent.filter { it.scheme == "content" && it.authority?.substringAfterLast('@') !in own }
-    if (uris.isEmpty()) return Ops.say("Tidak ada file yang bisa diterima")
-    if (!hasFileAccess(context)) return Ops.say("Izinkan akses file dulu, lalu kirim ulang")
+    if (uris.isEmpty()) return Ops.say(tr("Tidak ada file yang bisa diterima"))
+    if (!hasFileAccess(context)) return Ops.say(tr("Izinkan akses file dulu, lalu kirim ulang"))
 
     val resolver = context.applicationContext.contentResolver
     val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NS-File")
     var last: File? = null
-    Ops.run("Menerima file", { report ->
-        if (!dir.isDirectory && !dir.mkdirs()) throw NsException("Tidak bisa membuat folder tujuan")
+    Ops.run(tr("Menerima file"), { report ->
+        if (!dir.isDirectory && !dir.mkdirs()) throw NsException(tr("Tidak bisa membuat folder tujuan"))
         for (uri in uris) {
             var name = uri.lastPathSegment.orEmpty()
             var size = 0L
@@ -43,13 +43,13 @@ fun receive(context: Context, intent: Intent) {
             if (name.isBlank() || name == "." || name == "..") name = "berkas"
             val temp = File.createTempFile(".nsfile-part-", null, dir)
             try {
-                val input = resolver.openInputStream(uri) ?: throw NsException("Tidak bisa membaca $name")
+                val input = resolver.openInputStream(uri) ?: throw NsException(tr("Tidak bisa membaca {0}", name))
                 input.use { src ->
                     temp.outputStream().use { out ->
                         val buf = ByteArray(1 shl 18)
                         var done = 0L
                         while (true) {
-                            if (Ops.cancelled) throw NsException("Dibatalkan")
+                            if (Ops.cancelled) throw NsException(tr("Dibatalkan"))
                             val n = src.read(buf)
                             if (n < 0) break
                             out.write(buf, 0, n)
@@ -63,7 +63,7 @@ fun receive(context: Context, intent: Intent) {
                 var target = File(dir, name)
                 var i = 1
                 while (target.exists()) target = File(dir, "${name.take(dot)} (${i++})${name.drop(dot)}")
-                if (!temp.renameTo(target)) throw NsException("Gagal menyimpan $name")
+                if (!temp.renameTo(target)) throw NsException(tr("Gagal menyimpan {0}", name))
                 syncMedia("touch", listOf(target.path))
                 last = target
             } finally {
@@ -77,6 +77,6 @@ fun receive(context: Context, intent: Intent) {
         Nav.browse()
         val kind = kindFor(file.extension.lowercase())
         if (intent.action == Intent.ACTION_VIEW && kind != null) Nav.go(Screen.Viewer(file.absolutePath, kind))
-        Ops.say("Disimpan di Download/NS-File")
+        Ops.say(tr("Disimpan di Download/NS-File"))
     }
 }

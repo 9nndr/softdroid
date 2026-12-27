@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.dp
 // Phosphor Icons (duotone), MIT License, Copyright (c) Phosphor Icons. https://phosphoricons.com
 // Tiap ikon: lapisan latar (tipis) lalu garis utama.
 private val DUOTONE = mapOf(
+    "download" to ("M40,144H216v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8Z" to
+        "M224,144v64a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V144a8,8,0,0,1,16,0v64H208V144a8,8,0,0,1,16,0ZM122,158a8,8,0,0,0,12,0l40-40a8,8,0,0,0-12-12l-26,26V40a8,8,0,0,0-16,0v92L94,106a8,8,0,0,0-12,12Z"),
     "adb" to Pair(
         "M224,56V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z",
         "M128,128a8,8,0,0,1-3,6.25l-40,32a8,8,0,1,1-10-12.5L107.19,128,75,102.25a8,8,0,1,1,10-12.5l40,32A8,8,0,0,1,128,128Zm48,24H136a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16Zm56-96V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z"),

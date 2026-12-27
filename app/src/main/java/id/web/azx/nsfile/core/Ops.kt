@@ -25,7 +25,7 @@ object Ops {
         start(title, true, work, after)
 
     private fun start(title: String, quiet: Boolean, work: ((Progress) -> Unit) -> Unit, after: () -> Unit) {
-        job.value?.let { return say(if (it.quiet) "${it.title} masih berjalan" else "Tunggu operasi sebelumnya selesai") }
+        job.value?.let { return say(if (it.quiet) tr("{0} masih berjalan", it.title) else tr("Tunggu operasi sebelumnya selesai")) }
         cancelled = false
         job.value = Job(title, quiet = quiet)
         KeepAlive.update()
@@ -36,7 +36,7 @@ object Ops {
                 }
                 after()
             } catch (e: Exception) {
-                say(if (cancelled) "Dibatalkan" else e.message ?: "Gagal")
+                say(if (cancelled) tr("Dibatalkan") else e.message ?: tr("Gagal"))
             } finally {
                 job.value = null
                 KeepAlive.update()

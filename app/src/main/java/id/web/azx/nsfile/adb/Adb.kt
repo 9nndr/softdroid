@@ -1,5 +1,6 @@
 package id.web.azx.nsfile.adb
 
+import id.web.azx.nsfile.core.tr
 import android.content.Context
 import android.os.Build
 import id.web.azx.nsfile.core.NsException
@@ -94,9 +95,9 @@ object Adb {
 
     /** Blocking. [port] null = dicari otomatis. */
     fun pair(context: Context, code: String, port: Int? = null) {
-        if (!code.matches(Regex("\\d{6}"))) throw NsException("Kode pairing harus 6 angka")
+        if (!code.matches(Regex("\\d{6}"))) throw NsException(tr("Kode harus 6 angka"))
         val p = port ?: discover(context, AdbMdns.SERVICE_TYPE_TLS_PAIRING, 4000)
-            ?: throw NsException("Dialog \"Sambungkan perangkat dengan kode\" harus tetap terbuka")
+            ?: throw NsException(tr("Dialog \"Sambungkan perangkat dengan kode\" harus tetap terbuka"))
         manager(context).pair("127.0.0.1", p, code)
     }
 
@@ -108,16 +109,16 @@ object Adb {
         try {
             runCatching { m.disconnect() }
             val p = port ?: if (!wireless) TCP_PORT else discover(context, AdbMdns.SERVICE_TYPE_TLS_CONNECT, 4000)
-                ?: throw NsException("Debugging nirkabel tidak ditemukan. Nyalakan dulu (butuh Wi-Fi).")
+                ?: throw NsException(tr("Debugging nirkabel tidak ditemukan. Nyalakan dengan Wi-Fi aktif."))
             if (!m.connect("127.0.0.1", p) && !m.isConnected) {
-                throw NsException(if (wireless) "Gagal tersambung"
-                    else "Belum diizinkan. Pilih Izinkan di dialog debugging USB, lalu sambungkan lagi.")
+                throw NsException(if (wireless) tr("Gagal tersambung")
+                    else tr("Belum diizinkan. Pilih Izinkan di dialog debugging USB, lalu sambungkan lagi."))
             }
         } catch (e: AdbPairingRequiredException) {
-            throw NsException("Belum di-pairing")
+            throw NsException(tr("Belum disambungkan"))
         } catch (e: IOException) {
-            throw NsException(if (wireless) "Gagal tersambung: ${e.message}"
-                else "Gagal tersambung. Jalankan dulu \"adb tcpip 5555\" dari PC.")
+            throw NsException(if (wireless) tr("Gagal tersambung: {0}", e.message)
+                else tr("Gagal tersambung. Jalankan dulu \"adb tcpip 5555\" dari PC."))
         }
         connected.value = true
         Prefs(context).adbAuto = true
@@ -129,7 +130,7 @@ object Adb {
         Prefs(context).adbAuto = false
     }
 
-    fun open(destination: String): AdbStream = manager?.openStream(destination) ?: throw IOException("Belum tersambung")
+    fun open(destination: String): AdbStream = manager?.openStream(destination) ?: throw IOException(tr("Belum tersambung"))
 
     /** Satu perintah shell, hasil gabungan stdout+stderr. */
     fun exec(command: String): String = open("exec:($command) 2>&1; printf '\\003'").use { s ->
