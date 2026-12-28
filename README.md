@@ -1,6 +1,14 @@
 # SoftDroid
 
-File manager Jetpack Compose + core Rust, dengan ADB nirkabel bawaan dan terminal shell.
+SoftDroid adalah ekosistem Android dari NusantaraDroid: pengelola file, terminal dan distro Linux, Desktop XFCE, ADB nirkabel dan root, game booster SoftEngine, serta add-on dokumen dan media dalam satu aplikasi.
+
+## Ekosistem
+- **SoftEngine** — game booster dan panel dalam game.
+- **Desktop & Terminal** — XFCE, shell PTY/ADB/root, modul Termux, Ubuntu, Debian, Kali, Fedora, Alpine, Arch.
+- **Files** — jelajah, operasi massal, arsip, penampil, analisis penyimpanan.
+- **Cari semua** — fitur, aplikasi, folder, dan file dari beranda.
+- **Alat** — ADB nirkabel dan root, pengelola aplikasi, server FTP.
+- **Add-ons** — Office/PDF, Pandoc, FFmpeg, ImageMagick, OCR.
 
 ## Dukungan Android
 Android 8.0 (API 26) ke atas. Perbedaan di versi lama:
@@ -15,7 +23,7 @@ Android 8.0 (API 26) ke atas. Perbedaan di versi lama:
 
 Blur kaca asli aktif di Android 12L ke atas dengan RAM 4 GB atau lebih; selain itu memakai kaca tanpa blur.
 
-## Fitur
+## Rincian file & terminal
 - Jelajah: daftar/kotak, thumbnail, tab, breadcrumb, penanda, kartu SD/USB, file tersembunyi, urutkan.
 - Operasi: pilih banyak, salin/pindah (progres, batal, konflik), ganti nama massal, tempat sampah,
   properti, chmod, checksum MD5/SHA-1/SHA-256.
@@ -58,3 +66,10 @@ developed by Irul azam
 support by NSD TEAM
 
 Proyek SoftDroid dirilis di bawah lisensi Apache-2.0. Lihat berkas `LICENSE`.
+
+## Tim
+- Pengembang: Irul Azam (NusantaraDroid), TikTok @azxgov
+- Support by: adann, TikTok @iniadann06
+
+## Lisensi
+Apache 2.0, lihat LICENSE dan NOTICE.

@@ -32,6 +32,8 @@ fun OptionsScreen() {
     var wrap by remember { mutableStateOf(Prefs(context).editorWrap) }
     var adbAuto by remember { mutableStateOf(Prefs(context).adbAuto) }
     var marks by remember(changes) { mutableIntStateOf(Prefs(context).bookmarks.size) }
+    val se = remember { context.getSharedPreferences("softengine", android.content.Context.MODE_PRIVATE) }
+    var seMode by remember { mutableIntStateOf(se.getInt("mode", 1)) }
     var forget by remember { mutableStateOf(false) }
     var cleared by remember { mutableIntStateOf(0) }
     val cache by produceState<Long?>(null, cleared) {
@@ -76,18 +78,23 @@ fun OptionsScreen() {
                             }
                         }
                     }
-                    SettingRule()
+                }
+
+                SettingGroup(tr("Penjelajah file")) {
                     SettingToggle(tr("Tampilan kotak"), Opts.grid) { Opts.grid = it; Opts.save() }
                     SettingLine(tr("Urutkan berdasarkan"), value = SORTS.getOrElse(Opts.sortBy) { SORTS[0] },
                         onClick = { Opts.sortBy = (Opts.sortBy + 1) % SORTS.size; Opts.save() })
-                    SettingToggle(tr("Urutan menurun"), Opts.sortDesc, last = true) { Opts.sortDesc = it; Opts.save() }
-                }
-
-                SettingGroup("File") {
+                    SettingToggle(tr("Urutan menurun"), Opts.sortDesc) { Opts.sortDesc = it; Opts.save() }
                     SettingToggle(tr("Tampilkan file tersembunyi"), Opts.hidden) { Opts.hidden = it; Opts.save() }
                     SettingToggle(tr("Hapus ke tempat sampah dulu"), Opts.trash) { Opts.trash = it; Opts.save() }
-                    SettingLine(tr("Hapus semua penanda"), value = "$marks",
+                    SettingLine(tr("Hapus semua penanda"), value = "$marks", last = true,
                         onClick = { if (marks > 0) forget = true })
+                }
+
+                SettingGroup(tr("Penyimpanan")) {
+                    SettingLine(tr("Pembersih"), onClick = { Nav.go(Screen.Cleaner) })
+                    SettingLine(tr("Analisis penyimpanan"), onClick = { Nav.go(Screen.Analyzer) })
+                    SettingLine(tr("Tempat sampah"), onClick = { Nav.go(Screen.Trash) })
                     SettingLine(tr("Bersihkan cache sementara"), value = cache?.let { fmtSize(context, it) } ?: "…",
                         last = true, onClick = {
                             Ops.scope.launch {
@@ -98,9 +105,20 @@ fun OptionsScreen() {
                         })
                 }
 
-                SettingGroup(tr("Editor dan terminal")) {
+                SettingGroup("Game · SoftEngine") {
+                    SettingLine("SoftEngine", tr("Game booster dan panel dalam game"), onClick = { Nav.go(Screen.SoftEngine) })
+                    SettingLine(tr("Mode performa"), value = listOf("Hemat", "Seimbang", "Performa")[seMode], onClick = {
+                        seMode = (seMode + 1) % 3; se.edit().putInt("mode", seMode).apply()
+                    })
+                    EngineToggle(se, "clean", tr("Bersihkan RAM saat mulai game"), true)
+                    EngineToggle(se, "dnd", tr("Jangan ganggu saat bermain"), false)
+                    EngineToggle(se, "hz", tr("Refresh rate maksimum"), false, last = true)
+                }
+
+                SettingGroup(tr("Terminal dan Desktop")) {
+                    SettingLine("Terminal", onClick = { Nav.go(Screen.Terminal) })
+                    SettingLine("Desktop", "Linux XFCE", onClick = { openDesktop() })
                     SettingLine(tr("Modul tambahan"), onClick = { Nav.go(Screen.Addons) })
-                    SettingToggle(tr("Bungkus kata di editor"), wrap) { wrap = it; Prefs(context).editorWrap = it }
                     Column(Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp)) {
                         Text(tr("Ukuran huruf terminal: {0}", font.toInt()), fontSize = 16.sp)
                         Slider(font, { font = it; TermOptions.font = it.toInt() }, valueRange = 8f..28f)
@@ -118,14 +136,29 @@ fun OptionsScreen() {
                     }
                 }
 
-                SettingGroup(tr("Koneksi dan akses")) {
+                SettingGroup("Editor") {
+                    SettingToggle(tr("Bungkus kata di editor"), wrap, last = true) { wrap = it; Prefs(context).editorWrap = it }
+                }
+
+                SettingGroup(tr("Koneksi")) {
                     SettingLine(tr("ADB dan root"), onClick = { Nav.go(Screen.Adb) })
                     SettingToggle(tr("Sambungkan ADB otomatis"), adbAuto) { adbAuto = it; Prefs(context).adbAuto = it }
+                    SettingLine("Server FTP", last = true, onClick = { Nav.go(Screen.Ftp) })
+                }
+
+                SettingGroup(tr("Izin")) {
                     SettingLine(if (Build.VERSION.SDK_INT >= 30) tr("Izin akses semua file") else tr("Izin penyimpanan"),
-                        last = true, onClick = { openFileAccessSettings(context) })
+                        onClick = { openFileAccessSettings(context) })
+                    SettingLine(tr("Tampil di atas aplikasi lain"), tr("Untuk panel dalam game"), onClick = {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:${context.packageName}")))
+                    })
+                    SettingLine(tr("Abaikan penghemat baterai"), last = true, onClick = { allowBattery(context) })
                 }
 
                 SettingGroup(tr("Aplikasi")) {
+                    SettingLine(tr("Kelola aplikasi"), onClick = { Nav.go(Screen.Apps) })
+                    SettingLine(tr("Cari semua"), onClick = { Nav.go(Screen.Search) })
                     SettingLine(tr("Periksa pembaruan"), onClick = { Updater.check(context) })
                     SettingLine(tr("Tentang"), last = true, onClick = { Nav.go(Screen.About) })
                 }
@@ -139,6 +172,12 @@ fun OptionsScreen() {
         marks = 0
         Ops.refresh()
     }
+}
+
+@Composable
+private fun EngineToggle(p: android.content.SharedPreferences, key: String, title: String, default: Boolean, last: Boolean = false) {
+    var on by remember { mutableStateOf(p.getBoolean(key, default)) }
+    SettingToggle(title, on, last = last) { on = it; p.edit().putBoolean(key, it).apply() }
 }
 
 @Composable

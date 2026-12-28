@@ -90,6 +90,8 @@ private fun App() {
         Screen.About -> AboutScreen()
         Screen.Addons -> AddonsScreen()
         Screen.SoftEngine -> SoftEngineScreen()
+        Screen.Search -> SearchScreen()
+        Screen.Cleaner -> CleanerScreen()
         is Screen.Viewer -> key(screen) { ViewerScreen(screen) }
     } }
 

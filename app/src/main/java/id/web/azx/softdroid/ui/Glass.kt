@@ -44,6 +44,9 @@ val PATHS = mapOf(
     "play" to "M7,4l13,8 -13,8z",
     "minus" to "M4,11h16v2H4z",
     "square" to "M4,4h16v16H4zM6,6v12h12V6z",
+    "desktop" to "M3,4h18v12H14l1,3h2v2H7v-2h2l1,-3H3zM5,6v8h14V6z",
+    "clean" to "M11,3h2v8h3a2,2 0 0 1 2,2v2H6v-2a2,2 0 0 1 2,-2h3zM6,16h12l1,5h-4v-3h-1v3h-4v-3H9v3H5z",
+    "grid4" to "M4,4h7v7H4zM13,4h7v7h-7zM4,13h7v7H4zM13,13h7v7h-7z",
     "back" to "M15.4,7.4L14,6l-6,6 6,6 1.4,-1.4L10.8,12z",
     "chevron" to "M8.6,16.6L10,18l6,-6 -6,-6 -1.4,1.4 4.6,4.6z",
     "up" to "M7.4,15.4L12,10.8l4.6,4.6L18,14l-6,-6 -6,6z",
@@ -74,7 +77,7 @@ private val icons = HashMap<String, ImageVector>()
 fun ic(name: String, bold: Boolean = false): ImageVector = icons.getOrPut(if (bold) "$name+" else name) {
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
         pathData = addPathNodes(PATHS.getValue(name)),
-        pathFillType = if (name in setOf("server", "gear", "drive", "bluetooth") || name == "keyboard" || name == "eye" || name == "info" || name == "game") PathFillType.EvenOdd else PathFillType.NonZero,
+        pathFillType = if (name in setOf("server", "gear", "drive", "bluetooth") || name == "keyboard" || name == "eye" || name == "info" || name == "game" || name == "desktop") PathFillType.EvenOdd else PathFillType.NonZero,
         fill = SolidColor(Color.Black),
         // Versi tebal: garis luar sewarna isi.
         stroke = if (bold) SolidColor(Color.Black) else null,

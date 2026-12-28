@@ -133,6 +133,13 @@ fun AboutScreen() {
                     Modifier.height(64.dp), contentScale = ContentScale.Fit)
                 Text(tr("Didukung NusantaraDroid"), style = MaterialTheme.typography.titleMedium)
             }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cardColor(isDark()))
+                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Support by", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("adann", style = MaterialTheme.typography.titleMedium)
+                Text("TikTok @iniadann06", Modifier.clickable { openLink(context, "https://www.tiktok.com/@iniadann06") }
+                    .padding(vertical = 8.dp), fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
+            }
             Button({ support = true }, Modifier.fillMaxWidth()) { Text(tr("Dukung pengembang")) }
             OutlinedButton({ openLink(context, CHANNEL) }, Modifier.fillMaxWidth()) { Text(tr("Gabung saluran")) }
             Text(tr("Saluran WhatsApp"), color = MaterialTheme.colorScheme.onSurfaceVariant,

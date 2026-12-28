@@ -12,6 +12,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.*
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
@@ -51,17 +52,21 @@ private fun DrawScope.poly(vararg p: Float, fill: Color = Color(0xF2120C10), edg
 }
 
 /** Bingkai latar, koordinat mengikuti mockup 1672x941. */
-private fun DrawScope.frame(ram: Float, spin: Float, glow: Float) {
+private fun DrawScope.frame(ram: Float, spin: Float, glow: Float, e: Float) {
+    val m = e / 2
+    translate(m, 0f) {
     poly(470f, 0f, 580f, 130f, 540f, 210f, 450f, 0f, edge = Red.copy(.2f))
     poly(1200f, 0f, 1090f, 130f, 1125f, 210f, 1225f, 0f, edge = Red.copy(.2f))
-    poly(1262f, 116f, 1372f, 6f, edge = Red, close = false)
+    poly(1262f + m, 116f, 1372f + m, 6f, edge = Red, close = false)
     poly(540f, 520f, 615f, 577f, 540f, 660f, edge = Red.copy(.3f), close = false)
     poly(1132f, 520f, 1057f, 577f, 1132f, 660f, edge = Red.copy(.3f), close = false)
+    }
     poly(20f,188f, 52f,168f, 460f,168f, 494f,200f, 494f,300f, 524f,368f, 516f,640f, 440f,702f, 58f,702f, 20f,660f)
-    poly(1186f,195f, 1212f,178f, 1350f,150f, 1620f,150f, 1650f,185f, 1652f,652f, 1612f,700f, 1214f,700f, 1176f,665f, 1146f,430f, 1186f,300f)
-    for (x in listOf(68f, 1470f)) poly(x, 150f, x + 90f, 150f, edge = Red, close = false)
+    translate(e, 0f) { poly(1186f,195f, 1212f,178f, 1350f,150f, 1620f,150f, 1650f,185f, 1652f,652f, 1612f,700f, 1214f,700f, 1176f,665f, 1146f,430f, 1186f,300f) }
+    for (x in listOf(68f, 1470f + e)) poly(x, 150f, x + 90f, 150f, edge = Red, close = false)
     poly(24f, 662f, 58f, 701f, 190f, 701f, edge = Red, close = false)
-    poly(1455f, 696f, 1612f, 696f, 1648f, 656f, edge = Red, close = false)
+    poly(1455f + e, 696f, 1612f + e, 696f, 1648f + e, 656f, edge = Red, close = false)
+    translate(m, 0f) {
     drawLine(Red.copy(glow), Offset(836f, 0f), Offset(836f, 750f), 2f)
     val c = Offset(836f, 336f)
     drawCircle(Brush.radialGradient(listOf(Red.copy(glow * .5f), Color.Transparent), c, 280f), 280f, c)
@@ -78,7 +83,8 @@ private fun DrawScope.frame(ram: Float, spin: Float, glow: Float) {
     poly(575f,671f, 625f,622f, 1048f,622f, 1100f,671f, 1048f,720f, 625f,720f, edge = Red)
     poly(598f,671f, 634f,628f, 1040f,628f, 1076f,671f, 1040f,714f, 634f,714f, fill = Color(0xFFB00722).copy(.6f + glow), edge = Red)
     poly(310f,790f, 380f,742f, 1290f,742f, 1365f,790f, edge = Red.copy(.3f))
-    poly(16f,878f, 84f,800f, 1590f,800f, 1656f,878f, 1616f,912f, 58f,912f, edge = Red)
+    }
+    poly(16f,878f, 84f,800f, 1590f + e,800f, 1656f + e,878f, 1616f + e,912f, 58f,912f, edge = Red)
     for (x in listOf(300f, 583f, 817f)) drawLine(Red.copy(.6f), Offset(x, 826f), Offset(x, 884f), 2f)
 }
 
@@ -181,8 +187,12 @@ fun SoftEngineScreen() {
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         // Kembali dari game: pulihkan setelan asli.
         val watch = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) context.stopService(Intent(context, GamePanel::class.java))
-            if (event == Lifecycle.Event.ON_RESUME) scope.launch(Dispatchers.IO) { runCatching { restore(prefs) } }
+            // Sebagian game sempat memunculkan layar ini sekejap, jadi tunggu dulu sebelum memulihkan.
+            if (event == Lifecycle.Event.ON_RESUME) scope.launch {
+                delay(4000)
+                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                    withContext(Dispatchers.IO) { runCatching { restore(prefs) } }
+            }
         }
         activity.lifecycle.addObserver(watch)
         onDispose {
@@ -210,7 +220,12 @@ fun SoftEngineScreen() {
             progress.animateTo(1f, tween(2200, easing = FastOutSlowInEasing))
             job.await().let { ok -> if (!ok) Toast.makeText(context, "Game dibuka tanpa boost (ADB tidak aktif)", Toast.LENGTH_SHORT).show() }
             if (Adb.isConnected()) withContext(Dispatchers.IO) {
-                runCatching { Adb.exec("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow") }
+                runCatching {
+                    Adb.exec("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
+                    // Kecualikan dari penghematan baterai agar panel tidak mudah dimatikan.
+                    Adb.exec("dumpsys deviceidle whitelist +${context.packageName}")
+                    Adb.exec("cmd appops set ${context.packageName} RUN_ANY_IN_BACKGROUND allow")
+                }
             }
             if (android.provider.Settings.canDrawOverlays(context)) {
                 context.startForegroundService(Intent(context, GamePanel::class.java).putExtra("pkg", g.pkg).putExtra("mode", mode))
@@ -254,14 +269,15 @@ fun SoftEngineScreen() {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF08050A)), contentAlignment = Alignment.Center) {
         val scale = minOf(constraints.maxWidth / 1672f, constraints.maxHeight / 941f)
         // 1.dp = 1 piksel mockup, sehingga posisi sama persis di semua layar.
+        val extra = (constraints.maxWidth / scale - 1672).toInt().coerceAtLeast(0)
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f), LocalTextStyle provides TextStyle(color = Color.White)) {
-            Box(Modifier.requiredSize(1672.dp, 941.dp)) {
-                Canvas(Modifier.fillMaxSize()) { scale(density, Offset.Zero) { frame(ram, spin, glow) } }
+            Box(Modifier.requiredSize((1672 + extra).dp, 941.dp)) {
+                Canvas(Modifier.fillMaxSize()) { scale(density, Offset.Zero) { frame(ram, spin, glow, extra.toFloat()) } }
                 At(37, 40, 90, 66, Modifier.press { Nav.back() }.box(false)) { I("back", 48) }
                 At(176, 18, 122, 112) { Image(painterResource(R.drawable.logo_softengine), null, Modifier.fillMaxSize()) }
                 At(334, 34, 500, 58, center = false) { T("SoftEngine", 46, bold = true) }
                 At(334, 90, 500, 28, center = false) { T("powered by NusantaraDroid and SoftDroid", 20) }
-                At(1433, 36, 200, 68, Modifier.box(false, 34)) {
+                At(1433 + extra, 36, 200, 68, Modifier.box(false, 34)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("temp", 40); T(" $temp", 28) }
                 }
                 Box(Modifier.fillMaxSize().slideIn(enter.value, -520f, 0f)) {
@@ -280,7 +296,7 @@ fun SoftEngineScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("add", 40); T("  Tambah game", 24) }
                 }
                 }
-                Box(Modifier.fillMaxSize().slideIn(enter.value, 520f, 0f)) {
+                Box(Modifier.fillMaxSize().slideIn(enter.value, 520f, 0f).offset(x = extra.dp)) {
                 At(1228, 198, 40, 40) { I("bolt", 38, Red) }
                 At(1277, 198, 280, 40, center = false) { T("Mode performa", 25) }
                 At(1578, 196, 44, 44, Modifier.clickable { help = true }) { I("info", 32) }
@@ -308,7 +324,7 @@ fun SoftEngineScreen() {
                         }, center = false) { Box(Modifier.offset(x = knob).size(36.dp).background(Color.White, CircleShape)) }
                     }
                 }
-                Box(Modifier.fillMaxSize().slideIn(enter.value, 0f, -90f)) {
+                Box(Modifier.fillMaxSize().slideIn(enter.value, 0f, -90f).offset(x = (extra / 2).dp)) {
                 At(736, 250, 200, 105) { T(ghz, 90, bold = true) }
                 At(736, 350, 200, 36) { T("GHz CPU", 27, Muted) }
                 At(758, 392, 156, 42, Modifier.box(true, 21)) { T("RAM $percent", 24) }
@@ -326,7 +342,7 @@ fun SoftEngineScreen() {
                 }
                 listOf("minus" to { Nav.back() }, "game" to { picking = true }, "square" to { full = !full }, "gear" to { Nav.go(Screen.Adb) })
                     .forEachIndexed { i, (icon, go) ->
-                        At(1158 + i * 103, 822, 66, 66, Modifier.press { go() }.clip(CircleShape).background(Color.White.copy(.07f))) { I(icon, 36) }
+                        At(1158 + extra + i * 103, 822, 66, 66, Modifier.press { go() }.clip(CircleShape).background(Color.White.copy(.07f))) { I(icon, 36) }
                     }
                 }
                 if (busy) current?.let { g ->

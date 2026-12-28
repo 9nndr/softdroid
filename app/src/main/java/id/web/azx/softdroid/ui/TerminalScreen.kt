@@ -22,6 +22,7 @@ import id.web.azx.softdroid.term.Terminals
 import kotlinx.coroutines.launch
 
 object TerminalRequest {
+    var page = 0
     var cwd: String? = null
     var current by mutableIntStateOf(0)
 }
@@ -40,7 +41,7 @@ fun TerminalScreen() {
     var alt by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val cwd = TerminalRequest.cwd ?: BrowserState.path
-    var page by remember { mutableIntStateOf(0) }
+    var page by remember { mutableIntStateOf(TerminalRequest.page.also { TerminalRequest.page = 0 }) }
     val drawer = rememberDrawerState(if (Nav.terminalDrawer) DrawerValue.Open else DrawerValue.Closed)
     DisposableEffect(drawer) { onDispose { Nav.terminalDrawer = drawer.isOpen } }
     val scope = rememberCoroutineScope()

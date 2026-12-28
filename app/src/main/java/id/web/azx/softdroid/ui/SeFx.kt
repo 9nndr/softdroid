@@ -30,7 +30,7 @@ internal fun seIcon(name: String): ImageVector = Icons.Rounded.run {
         "cube" -> Widgets; "clean" -> CleaningServices; "shot" -> Screenshot; "video" -> Videocam
         "touch" -> TouchApp; "pie" -> BarChart; "fan" -> WindPower; "bypass" -> ElectricBolt
         "rotate" -> ScreenRotation; "target" -> GpsFixed; "eye" -> Visibility; "nocall" -> PhoneDisabled
-        "music" -> VolumeUp; "light" -> LightMode; else -> Close
+        "music" -> VolumeUp; "light" -> LightMode; "timer" -> Timer; else -> Close
     }
 }
 
