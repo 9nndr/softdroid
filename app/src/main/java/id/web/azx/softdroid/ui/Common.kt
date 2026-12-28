@@ -57,6 +57,7 @@ sealed class Screen {
     data object Options : Screen()
     data object About : Screen()
     data object Addons : Screen()
+    data object SoftEngine : Screen()
     data class Viewer(val path: String, val kind: Kind) : Screen()
 }
 

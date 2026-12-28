@@ -145,6 +145,7 @@ fun HomeScreen() {
 
                 Text(tr("Pintasan"), Modifier.padding(start = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 listOf(
+                    Triple("game", "SoftEngine") { Nav.go(Screen.SoftEngine) },
                     Triple("apps", "Aplikasi") { Nav.go(Screen.Apps) },
                     Triple("analyze", "Analisis") { openAnalyzer() },
                     Triple("download", "Unduhan") { BrowserState.enter("$home/Download"); Nav.go(Screen.Browser) },
@@ -158,10 +159,11 @@ fun HomeScreen() {
                         row.forEach { (icon, title, go) ->
                             Column(Modifier.weight(1f).elevatedCard(RoundedCornerShape(18.dp)).clickable(onClick = go)
                                 .padding(4.dp, 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(if (icon == "reload" || icon == "terminal") ic(icon) else duo(icon), null, Modifier.size(28.dp))
+                                Icon(if (icon == "game" || icon == "reload" || icon == "terminal") ic(icon) else duo(icon), null, Modifier.size(28.dp))
                                 PingPong(Modifier.padding(top = 8.dp)) { Text(tr(title), fontSize = 11.sp, maxLines = 1, softWrap = false) }
                             }
                         }
+                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

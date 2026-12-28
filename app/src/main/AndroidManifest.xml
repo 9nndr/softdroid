@@ -4,6 +4,7 @@
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
   <!-- ADB nirkabel ke HP sendiri (localhost) dan server FTP -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
@@ -52,6 +53,9 @@
         <data android:mimeType="*/*"/>
       </intent-filter>
     </activity>
+    <service android:name=".ui.GamePanel" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Panel game mengambang yang diminta pengguna"/>
+    </service>
     <receiver android:name=".adb.PairingReceiver" android:exported="false"/>
     <service android:name=".core.KeepAlive" android:exported="false" android:foregroundServiceType="dataSync|specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Sesi terminal yang diminta pengguna tetap berjalan"/>

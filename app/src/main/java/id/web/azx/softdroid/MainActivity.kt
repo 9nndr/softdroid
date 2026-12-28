@@ -89,6 +89,7 @@ private fun App() {
         Screen.Options -> OptionsScreen()
         Screen.About -> AboutScreen()
         Screen.Addons -> AddonsScreen()
+        Screen.SoftEngine -> SoftEngineScreen()
         is Screen.Viewer -> key(screen) { ViewerScreen(screen) }
     } }
 

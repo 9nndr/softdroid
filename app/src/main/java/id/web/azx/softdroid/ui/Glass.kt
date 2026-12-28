@@ -35,6 +35,15 @@ val PATHS = mapOf(
     "save" to "M17,3H5a2,2 0 0 0 -2,2v14a2,2 0 0 0 2,2h14a2,2 0 0 0 2,-2V7zM12,19a3,3 0 1 1 0,-6 3,3 0 0 1 0,6zM15,9H5V5h10z",
     "edit" to "M3,17.25V21h3.75L17.8,9.9l-3.75,-3.75zM20.7,7a1,1 0 0 0 0,-1.4l-2.3,-2.3a1,1 0 0 0 -1.4,0l-1.8,1.8 3.75,3.75z",
     "menu" to "M3,6h18v2H3zM3,11h18v2H3zM3,16h18v2H3z",
+    "game" to "M7,6h10a5,5 0 0 1 5,5l1,6a2.5,2.5 0 0 1 -4.500,1.5L16,16H8l-2.5,2.5A2.5,2.5 0 0 1 1,17l1,-6a5,5 0 0 1 5,-5zM7,8.500v2H5v2h2v2h2v-2h2v-2H9v-2zM16,9a1.3,1.3 0 1 0 .1,0zM18.500,11.500a1.3,1.3 0 1 0 .1,0z",
+    "temp" to "M10,4a2,2 0 0 1 4,0v9a5,5 0 1 1 -4,0z",
+    "leaf" to "M20,4C9,4 4,9 5,17l-2,3 1.5,1 2,-3C15,20 21,14 20,4z",
+    "gauge" to "M12,4a10,10 0 0 1 8.7,15h-2.4a8,8 0 1 0 -12.6,0H3.3A10,10 0 0 1 12,4zM11,14l5,-6 -3,7z",
+    "rocket" to "M14,3h7v7l-7,7 -7,-7zM6,11l-3,4h5zM13,18l-4,3v-5z",
+    "bolt" to "M13,2L4,14h6l-1,8 9,-12h-6z",
+    "play" to "M7,4l13,8 -13,8z",
+    "minus" to "M4,11h16v2H4z",
+    "square" to "M4,4h16v16H4zM6,6v12h12V6z",
     "back" to "M15.4,7.4L14,6l-6,6 6,6 1.4,-1.4L10.8,12z",
     "chevron" to "M8.6,16.6L10,18l6,-6 -6,-6 -1.4,1.4 4.6,4.6z",
     "up" to "M7.4,15.4L12,10.8l4.6,4.6L18,14l-6,-6 -6,6z",
@@ -65,7 +74,7 @@ private val icons = HashMap<String, ImageVector>()
 fun ic(name: String, bold: Boolean = false): ImageVector = icons.getOrPut(if (bold) "$name+" else name) {
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
         pathData = addPathNodes(PATHS.getValue(name)),
-        pathFillType = if (name in setOf("server", "gear", "drive", "bluetooth") || name == "keyboard" || name == "eye" || name == "info") PathFillType.EvenOdd else PathFillType.NonZero,
+        pathFillType = if (name in setOf("server", "gear", "drive", "bluetooth") || name == "keyboard" || name == "eye" || name == "info" || name == "game") PathFillType.EvenOdd else PathFillType.NonZero,
         fill = SolidColor(Color.Black),
         // Versi tebal: garis luar sewarna isi.
         stroke = if (bold) SolidColor(Color.Black) else null,
