@@ -74,7 +74,7 @@ class GamePanel : Service() {
     }
 
     private fun close() {
-        panel?.let { wm.removeView(it) }
+        panel?.let { v -> v.slideTo(0f) { runCatching { wm.removeView(v) } } }
         panel = null
         handle?.visibility = View.VISIBLE
     }
@@ -165,11 +165,31 @@ class GamePanel : Service() {
             c.drawText(s, x.toFloat(), y.toFloat(), p)
         }
 
+        private val paths = HashMap<String, Path>()
+        private var t = 0f
+        private var pressed: RectF? = null
+
+        fun slideTo(to: Float, end: () -> Unit = {}) {
+            android.animation.ValueAnimator.ofFloat(t, to).apply {
+                duration = 300
+                interpolator = android.view.animation.DecelerateInterpolator(2f)
+                addUpdateListener { t = it.animatedValue as Float; invalidate() }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) = end()
+                })
+            }.start()
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            slideTo(1f)
+        }
+
+        private fun shift(c: Canvas, dx: Int, dy: Int) { c.save(); c.translate(dx * (1 - t), dy * (1 - t)) }
+
         private fun icon(c: Canvas, name: String, cx: Int, cy: Int, size: Int) {
-            val path = PathParser().parsePathString(PATHS.getValue(name)).toPath().asAndroidPath()
-            if (name == "info" || name == "gear" || name == "eye") path.fillType = Path.FillType.EVEN_ODD
             c.save(); c.translate(cx - size / 2f, cy - size / 2f); c.scale(size / 24f, size / 24f)
-            p.color = 0xFFD5D3DA.toInt(); c.drawPath(path, p); c.restore()
+            p.color = 0xFFD5D3DA.toInt(); c.drawPath(paths.getOrPut(name) { vectorPath(seIcon(name)) }, p); c.restore()
         }
 
         private fun button(c: Canvas, name: String, l: Int, t: Int, r: Int, b: Int, active: Boolean) {
@@ -195,10 +215,11 @@ class GamePanel : Service() {
             c.drawColor(0x33000000)
             c.translate(ox, oy); c.scale(k, k)
             hits.clear()
-            poly(c, 0,0, 330,0, 362,150, 342,172, 376,265, 414,330, 412,520, 460,602, 442,700, 345,852, 52,860, 0,800)
-            poly(c, 1672,0, 1672,800, 1622,850, 1330,850, 1215,650, 1220,560, 1290,380, 1292,180, 1370,150, 1400,0)
-            poly(c, 345,0, 1360,0, 1272,130, 420,130)
+            shift(c, -470, 0); poly(c, 0,0, 330,0, 362,150, 342,172, 376,265, 414,330, 412,520, 460,602, 442,700, 345,852, 52,860, 0,800); c.restore()
+            shift(c, 470, 0); poly(c, 1672,0, 1672,800, 1622,850, 1330,850, 1215,650, 1220,560, 1290,380, 1292,180, 1370,150, 1400,0); c.restore()
+            shift(c, 0, -150); poly(c, 345,0, 1360,0, 1272,130, 420,130); c.restore()
 
+            shift(c, 0, -150)
             c.drawBitmap(logo, null, RectF(40f, 30f, 136f, 118f), p)
             c.drawBitmap(logo, null, RectF(420f, 42f, 500f, 116f), p)
             text(c, "SoftEngine", 150, 84, 30)
@@ -213,8 +234,9 @@ class GamePanel : Service() {
             icon(c, "down", 1584, 73, 48)
             hits.add(RectF(1532f, 46f, 1636f, 100f) to { close() })
 
-            listOf("Gaming Tools" to "cube", "Mode Performa" to "gauge", "Pembersih RAM" to "reload", "Screenshot" to "image",
-                "Screen Record" to "video", "Touch Boost" to "bolt", "Pengaturan" to "gear").forEachIndexed { i, (name, ic) ->
+            c.restore(); shift(c, -470, 0)
+            listOf("Gaming Tools" to "cube", "Mode Performa" to "gauge", "Pembersih RAM" to "clean", "Screenshot" to "shot",
+                "Screen Record" to "video", "Touch Boost" to "touch", "Pengaturan" to "gear").forEachIndexed { i, (name, ic) ->
                 val t = listOf(179, 290, 408, 501, 581, 661, 741)[i]
                 val h = if (i == 1) 97 else if (i < 3) 88 else 72
                 button(c, name, 23, t, 350, t + h, i == 1 || (name == "Screen Record" && recording))
@@ -223,6 +245,7 @@ class GamePanel : Service() {
                 else text(c, name, 148, t + h / 2 + 9, 26)
             }
 
+            c.restore(); shift(c, 470, 0)
             apps.forEachIndexed { i, (id, drawable) ->
                 val x = 1313 + i * 88
                 drawable.setBounds(x, 183, x + 70, 253); drawable.draw(c)
@@ -232,8 +255,8 @@ class GamePanel : Service() {
                 })
             }
 
-            val grid = listOf("FPS" to "pie", "Fan" to "reload", "Bypass" to "bolt", "90Hz" to "", "Rotate" to "copy", "Screenshot" to "image",
-                "Touch Acc." to "add", "Screen Hint" to "eye", "Info" to "info", "No Calls" to "close")
+            val grid = listOf("FPS" to "pie", "Fan" to "fan", "Bypass" to "bypass", "90Hz" to "", "Rotate" to "rotate", "Screenshot" to "shot",
+                "Touch Acc." to "target", "Screen Hint" to "eye", "Info" to "info", "No Calls" to "nocall")
             grid.forEachIndexed { i, (name, ic) ->
                 val wide = i >= 6
                 val l = if (wide) 1322 + (i - 6) % 2 * 169 else 1295 + i % 3 * 123
@@ -243,23 +266,27 @@ class GamePanel : Service() {
                 if (ic.isEmpty()) text(c, "90Hz", l + w / 2, t + 62, 38, center = true) else icon(c, ic, l + w / 2, t + 45, 48)
                 text(c, name, l + w / 2, t + 99, 19, center = true)
             }
+            c.restore()
             bars(c, 372, light)
             bars(c, 1248, audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
-            icon(c, "eye", 390, 748, 30); icon(c, "music", 1278, 748, 30)
+            icon(c, "light", 390, 748, 30); icon(c, "music", 1278, 748, 30)
+            pressed?.let { p.color = 0x33FFFFFF; c.drawRoundRect(it, 20f, 20f, p) }
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (e.action != MotionEvent.ACTION_UP) return true
             val x = (e.x - ox) / k
             val y = (e.y - oy) / k
+            val up = e.action == MotionEvent.ACTION_UP
+            val hit = hits.firstOrNull { it.first.contains(x, y) }
+            pressed = if (up || e.action == MotionEvent.ACTION_CANCEL) null else hit?.first
             val level = ((720 - y) / 160).coerceIn(0f, 1f)
-            when {
-                y in 555f..735f && x in 355f..440f -> if (adb("settings put system screen_brightness ${(level * 255).toInt().coerceAtLeast(5)}")) light = level
-                y in 555f..735f && x in 1225f..1294f -> audio.setStreamVolume(AudioManager.STREAM_MUSIC, (level * audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).toInt(), 0)
-                else -> {
-                    val hit = hits.firstOrNull { it.first.contains(x, y) }
-                    if (hit != null) hit.second() else if (x in 470f..1200f && y > 140) close()
-                }
+            val slider = y in 555f..735f && (x in 355f..440f || x in 1225f..1294f)
+            if (slider && x > 800f) audio.setStreamVolume(AudioManager.STREAM_MUSIC, (level * audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).toInt(), 0)
+            else if (slider) {
+                light = level
+                if (up) adb("settings put system screen_brightness ${(level * 255).toInt().coerceAtLeast(5)}")
+            } else if (up) {
+                if (hit != null) hit.second() else if (x in 470f..1200f && y > 140) close()
             }
             invalidate()
             return true

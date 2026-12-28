@@ -91,7 +91,7 @@ private fun T(text: String, size: Int, color: Color = Color.White, bold: Boolean
     Text(text, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
 
 @Composable
-private fun I(name: String, size: Int, tint: Color = Color(0xFFD5D3DA)) = Icon(ic(name), null, Modifier.size(size.dp), tint = tint)
+private fun I(name: String, size: Int, tint: Color = Color(0xFFD5D3DA)) = Icon(seIcon(name), null, Modifier.size(size.dp), tint = tint)
 
 private fun Modifier.box(on: Boolean, r: Int = 18) = clip(RoundedCornerShape(r.dp))
     .background(if (on) Brush.verticalGradient(listOf(Color(0xFF8E0A20), Color(0xFF3A0610))) else SolidColor(Color.White.copy(.06f)))
@@ -194,17 +194,21 @@ fun SoftEngineScreen() {
     val games = apps.orEmpty().filter { it.isGame || it.pkg in added }
     val current = games.firstOrNull { it.pkg == selected } ?: games.firstOrNull()
 
+    val progress = remember { Animatable(0f) }
     fun start(g: Game) {
         busy = true
         prefs.edit().putString("last", g.pkg).apply()
         scope.launch {
-            withContext(Dispatchers.IO) {
+            val job = async(Dispatchers.IO) {
                 if (Adb.isConnected()) runCatching {
                     @Suppress("DEPRECATION")
                     val hz = activity.windowManager.defaultDisplay.supportedModes.maxOf { it.refreshRate }.toInt()
                     boost(prefs, g.pkg, MODES[mode].second, clean, dnd, hz.takeIf { maxHz })
                 }.isSuccess else false
-            }.let { ok -> if (!ok) Toast.makeText(context, "Game dibuka tanpa boost (ADB tidak aktif)", Toast.LENGTH_SHORT).show() }
+            }
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(2200, easing = FastOutSlowInEasing))
+            job.await().let { ok -> if (!ok) Toast.makeText(context, "Game dibuka tanpa boost (ADB tidak aktif)", Toast.LENGTH_SHORT).show() }
             if (Adb.isConnected()) withContext(Dispatchers.IO) {
                 runCatching { Adb.exec("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow") }
             }
@@ -218,7 +222,6 @@ fun SoftEngineScreen() {
                 busy = false
                 return@launch
             }
-            delay(900) // beri waktu animasi peluncuran
             context.packageManager.getLaunchIntentForPackage(g.pkg)?.let { context.startActivity(it) }
             busy = false
         }
@@ -245,23 +248,27 @@ fun SoftEngineScreen() {
     val percent = "${(stats.second * 100).toInt()}%"
     val temp = "%.1f°C".format(stats.third)
 
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(750, easing = FastOutSlowInEasing)) }
+    val slide by animateIntAsState(mode * 142, spring(.65f, 500f), label = "mode")
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF08050A)), contentAlignment = Alignment.Center) {
         val scale = minOf(constraints.maxWidth / 1672f, constraints.maxHeight / 941f)
         // 1.dp = 1 piksel mockup, sehingga posisi sama persis di semua layar.
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f), LocalTextStyle provides TextStyle(color = Color.White)) {
             Box(Modifier.requiredSize(1672.dp, 941.dp)) {
                 Canvas(Modifier.fillMaxSize()) { scale(density, Offset.Zero) { frame(ram, spin, glow) } }
-                At(37, 40, 90, 66, Modifier.box(false).clickable { Nav.back() }) { I("back", 48) }
+                At(37, 40, 90, 66, Modifier.press { Nav.back() }.box(false)) { I("back", 48) }
                 At(176, 18, 122, 112) { Image(painterResource(R.drawable.logo_softengine), null, Modifier.fillMaxSize()) }
                 At(334, 34, 500, 58, center = false) { T("SoftEngine", 46, bold = true) }
                 At(334, 90, 500, 28, center = false) { T("powered by NusantaraDroid and SoftDroid", 20) }
                 At(1433, 36, 200, 68, Modifier.box(false, 34)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("temp", 40); T(" $temp", 28) }
                 }
+                Box(Modifier.fillMaxSize().slideIn(enter.value, -520f, 0f)) {
                 LazyColumn(Modifier.offset(34.dp, 192.dp).size(432.dp, 388.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(games, key = { it.pkg }) { game ->
                         val on = game.pkg == current?.pkg
-                        Row(Modifier.fillMaxWidth().height(85.dp).box(on).clickable(enabled = !busy) { selected = game.pkg }
+                        Row(Modifier.fillMaxWidth().height(85.dp).press(!busy) { selected = game.pkg }.box(on)
                             .padding(horizontal = 32.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(game.icon, null, Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)))
                             Box(Modifier.weight(1f).padding(start = 46.dp)) { T(game.name, 25) }
@@ -269,20 +276,24 @@ fun SoftEngineScreen() {
                         }
                     }
                 }
-                At(53, 594, 378, 66, Modifier.box(false).clickable(enabled = apps != null) { picking = true }) {
+                At(53, 594, 378, 66, Modifier.press(apps != null) { picking = true }.box(false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("add", 40); T("  Tambah game", 24) }
                 }
+                }
+                Box(Modifier.fillMaxSize().slideIn(enter.value, 520f, 0f)) {
                 At(1228, 198, 40, 40) { I("bolt", 38, Red) }
                 At(1277, 198, 280, 40, center = false) { T("Mode performa", 25) }
                 At(1578, 196, 44, 44, Modifier.clickable { help = true }) { I("info", 32) }
+                At(1204, 256, 426, 104, Modifier.box(false, 14)) {}
+                At(1204 + slide, 256, 142, 104, Modifier.box(true, 14)) {}
                 MODES.forEachIndexed { i, (label, _) ->
-                    At(1204 + i * 142, 256, 142, 104, Modifier.box(i == mode, 14).clickable { mode = i; prefs.edit().putInt("mode", i).apply() }) {
+                    At(1204 + i * 142, 256, 142, 104, Modifier.press { mode = i; prefs.edit().putInt("mode", i).apply() }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             I(listOf("leaf", "gauge", "rocket")[i], 40); T(label, 22)
                         }
                     }
                 }
-                listOf(Triple("ram", "Bersihkan RAM", clean), Triple("game", "Jangan ganggu", dnd), Triple("reload", "Refresh rate maks", maxHz))
+                listOf(Triple("ram", "Bersihkan RAM", clean), Triple("dnd", "Jangan ganggu", dnd), Triple("reload", "Refresh rate maks", maxHz))
                     .forEachIndexed { i, (icon, label, on) ->
                         val y = 408 + i * 76
                         val knob by animateDpAsState(if (on) 40.dp else 4.dp, label = "sakelar")
@@ -296,23 +307,32 @@ fun SoftEngineScreen() {
                             }
                         }, center = false) { Box(Modifier.offset(x = knob).size(36.dp).background(Color.White, CircleShape)) }
                     }
+                }
+                Box(Modifier.fillMaxSize().slideIn(enter.value, 0f, -90f)) {
                 At(736, 250, 200, 105) { T(ghz, 90, bold = true) }
                 At(736, 350, 200, 36) { T("GHz CPU", 27, Muted) }
                 At(758, 392, 156, 42, Modifier.box(true, 21)) { T("RAM $percent", 24) }
                 At(636, 554, 400, 46) { T(current?.name ?: if (apps == null) "Memuat…" else "Belum ada game", 32, bold = true) }
-                At(625, 628, 423, 86, Modifier.clickable(enabled = current != null && !busy) { current?.let(::start) }) {
+                At(625, 628, 423, 86, Modifier.press(current != null && !busy) { current?.let(::start) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("play", 44, Color.White); T(if (busy) "  Menyiapkan…" else "  Mulai Game", 34, bold = true) }
                 }
+                }
+                Box(Modifier.fillMaxSize().slideIn(enter.value, 0f, 200f)) {
                 At(160, 812, 92, 88) { Image(painterResource(R.drawable.logo_softengine), null, Modifier.fillMaxSize()) }
-                listOf(listOf("ram", ghz + " GHz", "CPU", 346), listOf("ram", percent, "RAM", 632), listOf("temp", temp, "Suhu", 862)).forEach { (icon, value, label, x) ->
+                listOf(listOf("gauge", ghz + " GHz", "CPU", 346), listOf("ram", percent, "RAM", 632), listOf("temp", temp, "Suhu", 862)).forEach { (icon, value, label, x) ->
                     At(x as Int, 830, 44, 44) { I(icon as String, 44) }
                     At(x + 72, 822, 180, 44, center = false) { T(value as String, 30) }
                     At(x + 72, 860, 180, 30, center = false) { T(label as String, 20, Muted) }
                 }
                 listOf("minus" to { Nav.back() }, "game" to { picking = true }, "square" to { full = !full }, "gear" to { Nav.go(Screen.Adb) })
                     .forEachIndexed { i, (icon, go) ->
-                        At(1158 + i * 103, 822, 66, 66, Modifier.clip(CircleShape).background(Color.White.copy(.07f)).clickable { go() }) { I(icon, 36) }
+                        At(1158 + i * 103, 822, 66, 66, Modifier.press { go() }.clip(CircleShape).background(Color.White.copy(.07f))) { I(icon, 36) }
                     }
+                }
+                if (busy) current?.let { g ->
+                    LaunchOverlay(g.icon, g.name, listOfNotNull("Menyiapkan game", "Mode ${MODES[mode].first}".takeIf { adb },
+                        "Membersihkan RAM".takeIf { adb && clean }, "Meluncurkan")) { progress.value }
+                }
             }
         }
     }
