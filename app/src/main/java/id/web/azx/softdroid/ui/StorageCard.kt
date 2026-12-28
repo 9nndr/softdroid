@@ -3,6 +3,11 @@ package id.web.azx.softdroid.ui
 import android.os.StatFs
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import id.web.azx.softdroid.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -35,13 +40,17 @@ private fun partColor(name: String) = Color(when (name) {
 /** Teks pada koordinat gambar acuan (lebar 768): x kiri dan y tengah. */
 @Composable
 private fun At(u: Dp, text: String, x: Float, y: Float, size: Float, color: Color,
-               weight: FontWeight = FontWeight.Normal, style: FontStyle = FontStyle.Normal) {
+               weight: FontWeight = FontWeight.Normal, style: FontStyle = FontStyle.Normal, width: Float? = null) {
     // Ukuran ikut kartu (bukan skala font sistem) supaya susunan tidak pecah.
     val sp = with(LocalDensity.current) { (u * size).toSp() }
-    Box(Modifier.offset(u * x, u * (y - size * .7f)).height(u * (size * 1.4f)),
+    Box(Modifier.offset(u * x, u * (y - size * .7f)).height(u * (size * 1.4f))
+        .then(if (width != null) Modifier.width(u * width) else Modifier),
         contentAlignment = Alignment.CenterStart) {
-        Text(text, color = color, fontSize = sp, lineHeight = sp * 1.2f, fontWeight = weight,
-            fontStyle = style, maxLines = 1, softWrap = false)
+        val line = @Composable {
+            Text(text, color = color, fontSize = sp, lineHeight = sp * 1.2f, fontWeight = weight,
+                fontStyle = style, maxLines = 1, softWrap = false)
+        }
+        if (width != null) PingPong(content = line) else line()
     }
 }
 
@@ -87,9 +96,9 @@ fun StorageCard(space: Pair<Long, Long>?, changes: Any?, open: () -> Unit, openS
             scale(size.width / 768f, pivot = Offset.Zero) {
                 // Tab folder kuning.
                 drawPath(Path().apply {
-                    moveTo(0f, 150f); lineTo(0f, 40f); quadraticTo(0f, 0f, 40f, 0f)
-                    lineTo(110f, 0f); cubicTo(150f, 0f, 145f, 37f, 188f, 37f)
-                    lineTo(245f, 37f); quadraticTo(295f, 40f, 300f, 90f); lineTo(300f, 150f); close()
+                    moveTo(0f, 150f); lineTo(0f, 39f); quadraticTo(0f, 1f, 38f, 1f)
+                    lineTo(93f, 1f); cubicTo(136f, 1f, 133f, 44f, 170f, 44f)
+                    lineTo(245f, 44f); quadraticTo(295f, 47f, 300f, 90f); lineTo(300f, 150f); close()
                 }, Color(0xFFFCCB5F))
                 // Panel MicroSD: menerus sampai di bawah panel putih, jadi tanpa celah.
                 drawPath(Path().apply {
@@ -168,10 +177,12 @@ fun StorageCard(space: Pair<Long, Long>?, changes: Any?, open: () -> Unit, openS
             })
 
         // Nama aplikasi di lekukan atas, di antara tab kuning dan tab MicroSD.
-        val nameSp = with(LocalDensity.current) { (u * 44f).toSp() }
-        Box(Modifier.offset(u * 200f, u * -10f).size(u * 420f, u * 60f), contentAlignment = Alignment.Center) {
-            Text("SoftDroid", color = ink, fontSize = nameSp, lineHeight = nameSp * 1.2f,
-                fontWeight = FontWeight.Bold, maxLines = 1)
+        val nameSp = with(LocalDensity.current) { (u * 40f).toSp() }
+        Row(Modifier.offset(u * 174f, u * -14f).size(u * 420f, u * 56f),
+            Arrangement.Center, Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo_nsd), null, Modifier.size(u * 52f).clip(RoundedCornerShape(u * 14f)))
+            Text("NusantaraDroid", Modifier.padding(start = u * 10f), color = ink, fontSize = nameSp,
+                lineHeight = nameSp * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
 
         At(u, tr("Penyimpanan"), 148f, 79f, 25f, muted)
@@ -189,7 +200,7 @@ fun StorageCard(space: Pair<Long, Long>?, changes: Any?, open: () -> Unit, openS
         if (scan == null) At(u, tr("Menghitung isi…"), 37f, 277f, 26f, muted)
         order.forEachIndexed { n, i ->
             At(u, "${categoryName(names[i])} ${short(parts[i])}", if (n % 2 == 0) 76f else 415f,
-                277f + n / 2 * 60f, 27f, ink)
+                277f + n / 2 * 60f, 27f, ink, width = if (n % 2 == 0) 290f else 325f)
         }
     }
 }

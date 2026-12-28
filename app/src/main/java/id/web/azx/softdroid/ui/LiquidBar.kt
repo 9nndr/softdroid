@@ -176,8 +176,8 @@ fun LiquidBar(items: List<BarItem>, haze: HazeState, modifier: Modifier = Modifi
                     verticalArrangement = Arrangement.Center) {
                     val tint = MaterialTheme.colorScheme.onSurface.copy(if (bold) 1f else .72f)
                     Icon(ic(item.icon, bold), null, tint = tint)
-                    Text(item.label, color = tint, fontSize = 11.sp, maxLines = 1, softWrap = false,
-                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+                    PingPong(Modifier.padding(horizontal = 4.dp)) { Text(item.label, color = tint, fontSize = 11.sp, maxLines = 1, softWrap = false,
+                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal) }
                 }
             }
         }

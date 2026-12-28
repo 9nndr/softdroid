@@ -68,9 +68,7 @@ internal fun MainBar(haze: HazeState, selected: Int, modifier: Modifier) {
     LiquidBar(listOf(
         BarItem("home", tr("Beranda")) { Nav.home() },
         BarItem("folder", tr("Penyimpanan")) { if (selected != 1) open(Screen.Storage) },
-        BarItem("reload", tr("Terbaru")) { BrowserState.enter(BrowserState.home, CATEGORIES.first()); Nav.browse() },
-        BarItem("terminal", "Terminal") { openTerminalAt(BrowserState.home) },
-        BarItem("gear", tr("Pengaturan")) { if (selected != 4) open(Screen.Options) },
+        BarItem("gear", tr("Pengaturan")) { if (selected != 2) open(Screen.Options) },
     ), haze, modifier.navigationBarsPadding().padding(12.dp, 8.dp).widthIn(max = 420.dp), selected = selected)
 }
 
@@ -121,7 +119,8 @@ fun HomeScreen() {
                     drawContent()
                     // Sedikit gelap di atas supaya logo tetap terbaca.
                     drawRect(Brush.verticalGradient(listOf(Color.Black.copy(.3f), Color.Transparent), endY = size.height * .4f))
-                    drawRect(Brush.verticalGradient(.65f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.verticalGradient(.4f to Color.Black, .62f to Color.Black.copy(.8f),
+                        .82f to Color.Black.copy(.35f), 1f to Color.Transparent), blendMode = BlendMode.DstIn)
                 }, contentScale = ContentScale.Crop)
 
             Column(Modifier.widthIn(max = 600.dp).fillMaxSize().statusBarsPadding().verticalScroll(dashScroll)
@@ -138,15 +137,14 @@ fun HomeScreen() {
                 DeviceCard(dev, tr(greeting))
 
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                    Stat("ram", Color(0xFF6D4AFF), "RAM", size(ram.totalMem - ram.availMem), "/ " + size(ram.totalMem))
-                    Stat("drive", Color(0xFF1E7BE0), tr("Memori"), space?.let { size(it.first - it.second) } ?: "…",
+                    Stat("ram", (ram.totalMem - ram.availMem).toFloat() / ram.totalMem, "RAM", size(ram.totalMem - ram.availMem), "/ " + size(ram.totalMem))
+                    Stat("sdcard", space?.let { (it.first - it.second).toFloat() / it.first } ?: 0f, tr("Memori"), space?.let { size(it.first - it.second) } ?: "…",
                         space?.let { "/ " + size(it.first) } ?: "") { Nav.go(Screen.Storage) }
-                    Stat("battery", Color(0xFF1F9D55), tr("Baterai"), "$battery%", "Android ${Build.VERSION.RELEASE}")
+                    Stat("battery", battery / 100f, tr("Baterai"), "$battery%", "Android ${Build.VERSION.RELEASE}")
                 }
 
                 Text(tr("Pintasan"), Modifier.padding(start = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 listOf(
-                    Triple("folder", "Penyimpanan") { Nav.go(Screen.Storage) },
                     Triple("apps", "Aplikasi") { Nav.go(Screen.Apps) },
                     Triple("analyze", "Analisis") { openAnalyzer() },
                     Triple("download", "Unduhan") { BrowserState.enter("$home/Download"); Nav.go(Screen.Browser) },
@@ -154,13 +152,14 @@ fun HomeScreen() {
                     Triple("adb", "ADB dan root") { Nav.go(Screen.Adb) },
                     Triple("ftp", "FTP") { Nav.go(Screen.Ftp) },
                     Triple("trash", "Sampah") { Nav.go(Screen.Trash) },
+                    Triple("reload", "Terbaru") { BrowserState.enter(home, CATEGORIES.first()); Nav.go(Screen.Browser) },
                 ).chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                         row.forEach { (icon, title, go) ->
                             Column(Modifier.weight(1f).elevatedCard(RoundedCornerShape(18.dp)).clickable(onClick = go)
                                 .padding(4.dp, 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(if (icon == "folder" || icon == "terminal") ic(icon) else duo(icon), null, Modifier.size(28.dp))
-                                Text(tr(title), Modifier.padding(top = 8.dp), fontSize = 11.sp, maxLines = 1)
+                                Icon(if (icon == "reload" || icon == "terminal") ic(icon) else duo(icon), null, Modifier.size(28.dp))
+                                PingPong(Modifier.padding(top = 8.dp)) { Text(tr(title), fontSize = 11.sp, maxLines = 1, softWrap = false) }
                             }
                         }
                     }
@@ -172,17 +171,20 @@ fun HomeScreen() {
 }
 
 @Composable
-private fun RowScope.Stat(icon: String, tint: Color, title: String, value: String, sub: String, go: () -> Unit = {}) {
+private fun RowScope.Stat(icon: String, level: Float, title: String, value: String, sub: String, go: () -> Unit = {}) {
     Column(Modifier.weight(1f).elevatedCard(RoundedCornerShape(18.dp)).clickable(onClick = go).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(26.dp).background(tint.copy(.14f), RoundedCornerShape(9.dp)), Alignment.Center) {
-                Icon(ic(icon), null, Modifier.size(16.dp), tint = tint)
-            }
+            Icon(ic(icon), null, Modifier.size(18.dp))
             Text(title, Modifier.padding(start = 6.dp), fontSize = 10.sp, maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(value, Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(sub, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(3.dp)
+            .background(MaterialTheme.colorScheme.onSurface.copy(.1f), RoundedCornerShape(2.dp))) {
+            Box(Modifier.fillMaxWidth(level.coerceIn(0f, 1f)).fillMaxHeight()
+                .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(2.dp)))
+        }
     }
 }
 

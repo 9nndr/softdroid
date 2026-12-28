@@ -188,7 +188,7 @@ fn helper_lewat_stdin() {
     let d = tmp("cli ' $(x)");
     fs::write(d.join("nama 'aneh' $(rm).txt"), "x").unwrap();
     let args = ["list", &d.to_string_lossy()];
-    let mut child = Command::new(env!("CARGO_BIN_EXE_sdd")).arg("-").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nsd")).arg("-").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     let mut input = format!("{}\n", args.len());
     for a in args { input += &format!("{}\n{a}", a.len()); }
     child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();

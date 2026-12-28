@@ -131,7 +131,7 @@ fun OptionsScreen() {
                 }
             }
         }
-        MainBar(haze, 4, Modifier.align(Alignment.BottomCenter))
+        MainBar(haze, 2, Modifier.align(Alignment.BottomCenter))
     }
 
     if (forget) Confirm(tr("Hapus semua penanda?"), tr("Folder tidak ikut terhapus."), { forget = false }) {

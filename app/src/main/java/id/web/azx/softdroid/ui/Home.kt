@@ -142,7 +142,7 @@ private fun Tiles(items: List<Quick>) {
             row.forEach { q ->
                 Column(Modifier.weight(1f).fillMaxHeight().card().clickable(onClick = q.go).padding(6.dp, 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(duo(q.icon), null, Modifier.size(36.dp), tint = q.color)
+                    Icon(duo(q.icon), null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurface)
                     Text(q.title, Modifier.padding(top = 10.dp), fontSize = 13.sp, lineHeight = 16.sp,
                         fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1)
                 }
