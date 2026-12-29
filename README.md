@@ -1,75 +1,59 @@
-# SoftDroid
+<p align="center">
+  <img src="docs/banner.jpg" alt="SoftDroid" width="480"/>
+</p>
 
-SoftDroid adalah ekosistem Android dari NusantaraDroid: pengelola file, terminal dan distro Linux, Desktop XFCE, ADB nirkabel dan root, game booster SoftEngine, serta add-on dokumen dan media dalam satu aplikasi.
+<h1 align="center">SoftDroid</h1>
 
-## Ekosistem
-- **SoftEngine** — game booster dan panel dalam game.
-- **Desktop & Terminal** — XFCE, shell PTY/ADB/root, modul Termux, Ubuntu, Debian, Kali, Fedora, Alpine, Arch.
-- **Files** — jelajah, operasi massal, arsip, penampil, analisis penyimpanan.
-- **Cari semua** — fitur, aplikasi, folder, dan file dari beranda.
-- **Alat** — ADB nirkabel dan root, pengelola aplikasi, server FTP.
-- **Add-ons** — Office/PDF, Pandoc, FFmpeg, ImageMagick, OCR.
+<p align="center">
+  <b>An all-in-one Android ecosystem — file manager, terminal, desktop, browser, and games in a single app.</b>
+</p>
 
-## Dukungan Android
-Android 8.0 (API 26) ke atas. Perbedaan di versi lama:
+---
 
-| Fitur | Android 8–10 | Android 11+ |
-|---|---|---|
-| Izin file | Izin penyimpanan biasa | Akses semua file |
-| `Android/data`, `obb` | Terbuka langsung | Lewat ADB atau root |
-| ADB | `adb tcpip 5555` dari PC | Pairing nirkabel |
-| Kategori dan Terbaru | Pindai folder | Indeks media |
-| Kartu SD | Hanya baca (tulis butuh root) | Baca dan tulis |
+**SoftDroid** is an Android application built with Jetpack Compose and a Rust core. It started as a file manager and grew into a small ecosystem: everything you usually need several apps for, packed into one.
 
-Blur kaca asli aktif di Android 12L ke atas dengan RAM 4 GB atau lebih; selain itu memakai kaca tanpa blur.
+The main features are:
 
-## Rincian file & terminal
-- Jelajah: daftar/kotak, thumbnail, tab, breadcrumb, penanda, kartu SD/USB, file tersembunyi, urutkan.
-- Operasi: pilih banyak, salin/pindah (progres, batal, konflik), ganti nama massal, tempat sampah,
-  properti, chmod, checksum MD5/SHA-1/SHA-256.
-- Arsip: buat ZIP (AES), ekstrak ZIP/7z/TAR/GZ/BZ2/XZ.
-- Cari, kategori, file terbaru, analisis penyimpanan dan duplikat.
-- Penampil: teks (edit), gambar, audio/video, PDF, hex, isi arsip, info APK.
-- Aplikasi: cadangkan APK, copot; dengan ADB: paksa berhenti, nonaktifkan, hapus data.
-- Server FTP untuk akses dari PC.
-- Terminal: shell PTY, shell ADB, dan root.
+- **File manager** — browse, copy/move, batch rename, trash, archives (ZIP AES / 7z / TAR / XZ), checksums, storage analyzer & duplicate finder
+- **ADB & root access** — wireless pairing in-app, reach `Android/data`, force-stop or clean up system apps, remount partitions (RO/RW), edit `build.prop`
+- **Terminal** — real PTY shells (app, ADB, root) with on-demand modules: Termux `pkg`, Ubuntu, Debian, Kali, Fedora, Alpine, Arch
+- **Desktop** — a full Linux desktop running inside the app, with a macOS-style look
+- **sd-browser** — built-in web browser based on RustChrome
+- **Game Space** — SoftEngine with built-in games (PingPong) and effects
+- **Extras** — FTP server for PC access, app backup/uninstall, cleaners, file picker & DocumentsProvider, in-app updates
 
-## Akses folder terbatas
-Android 8–10: aktifkan USB debugging, jalankan `adb tcpip 5555` dari PC, lalu Akses ADB / root >
-Sambungkan dan pilih Izinkan. Ulangi setelah HP dinyalakan ulang.
+No ads, no trackers, no analytics. Everything runs locally on your device.
 
-Android 11 ke atas:
-Menu > Akses ADB / root > Mulai pairing. Buka Debugging nirkabel > "Sambungkan perangkat dengan kode",
-lalu ketik kodenya di notifikasi. Butuh Wi-Fi. Setelah HP dinyalakan ulang, nyalakan lagi Debugging
-nirkabel (pairing tidak perlu diulang).
+## Download
 
-ADB memberi hak user `shell`: `Android/data`, `Android/obb`. Data privat `/data/data` butuh root.
+Grab the latest APK from [Releases](https://github.com/NusantaraDroid/SoftDroid/releases).
 
-## Tangkapan layar
+| File | Device |
+|---|---|
+| `*-arm64-v8a.apk` | Most modern phones (2016+) — pick this if unsure |
+| `*-armeabi-v7a.apk` | Older low-end 32-bit phones |
+| `*-x86_64.apk` | Emulators, Chromebooks, Intel/AMD tablets |
+| `*-universal.apk` | All architectures in one |
+
+Requires Android 8.0+. To reach `Android/data` and other restricted folders, open **Menu → ADB / root access** and follow the wireless pairing steps (Wi-Fi needed, pairing is one-time).
+
+## Screenshots
 
 | | | |
 |---|---|---|
-| ![Berkas](docs/berkas.jpg) | ![Beranda](docs/beranda.jpg) | ![Analisis](docs/analisis.jpg) |
-| *Berkas* | *Beranda* | *Analisis penyimpanan* |
-| ![Menu alat](docs/menu-alat.jpg) | ![FTP](docs/ftp.jpg) | ![ADB/root](docs/adb-root.jpg) |
-| *Menu alat* | *Server FTP* | *Akses ADB/root* |
+| ![Files](docs/berkas.jpg) | ![Home](docs/beranda.jpg) | ![Analysis](docs/analisis.jpg) |
+| *Files* | *Home* | *Storage analysis* |
+| ![Tools](docs/menu-alat.jpg) | ![FTP](docs/ftp.jpg) | ![ADB/root](docs/adb-root.jpg) |
+| *Tools* | *FTP server* | *ADB / root* |
 
-## Keamanan
-- Kunci ADB aplikasi ini setara akses shell ke HP. Disimpan di penyimpanan privat, backup dimatikan.
-- Matikan Debugging nirkabel bila tidak dipakai.
-- FTP tidak terenkripsi: hanya untuk jaringan tepercaya.
+## Building
 
+1. Install Android Studio, the NDK, and Rust (`rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`, then `cargo install cargo-ndk`)
+2. `sh rust/build.sh`
+3. Open the folder in Android Studio, sync, and run
 
-## Lisensi
-Copyright © 2026 SoftDroid.
-developed by Irul azam
-support by NSD TEAM
+CI builds the APK automatically on every push — see `.github/workflows/apk.yml`.
 
-Proyek SoftDroid dirilis di bawah lisensi Apache-2.0. Lihat berkas `LICENSE`.
+## License
 
-## Tim
-- Pengembang: Irul Azam (NusantaraDroid), TikTok @azxgov
-- Support by: adann, TikTok @iniadann06
-
-## Lisensi
-Apache 2.0, lihat LICENSE dan NOTICE.
+Copyright © 2026 Irul Azam (NusantaraDroid). Released under the [Apache-2.0](LICENSE) license.
