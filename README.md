@@ -5,7 +5,8 @@
 <h1 align="center">SoftDroid</h1>
 
 <p align="center">
-  <b>An all-in-one Android ecosystem — file manager, terminal, desktop, browser, and games in a single app.</b>
+  <b>An all-in-one Android ecosystem,
+file manager, terminal, desktop, browser, and games in a single app.</b>
 </p>
 
 ---
