@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Terminal
-Icon=/root/.config/softdroid-icons/terminal.svg
-Exec=xfce4-terminal

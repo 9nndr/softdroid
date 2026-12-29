@@ -10,6 +10,9 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.shape.CutCornerShape
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -30,7 +33,7 @@ internal fun seIcon(name: String): ImageVector = Icons.Rounded.run {
         "cube" -> Widgets; "clean" -> CleaningServices; "shot" -> Screenshot; "video" -> Videocam
         "touch" -> TouchApp; "pie" -> BarChart; "fan" -> WindPower; "bypass" -> ElectricBolt
         "rotate" -> ScreenRotation; "target" -> GpsFixed; "eye" -> Visibility; "nocall" -> PhoneDisabled
-        "music" -> VolumeUp; "light" -> LightMode; "timer" -> Timer; else -> Close
+        "music" -> VolumeUp; "light" -> LightMode; "mute" -> VolumeOff; "timer" -> Timer; else -> Close
     }
 }
 
@@ -40,11 +43,21 @@ internal fun vectorPath(v: ImageVector) = android.graphics.Path().apply {
 }
 
 @Composable
-internal fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+internal fun Modifier.press(enabled: Boolean = true, sound: Boolean = true, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val down by source.collectIsPressedAsState()
     val s by animateFloatAsState(if (down) .93f else 1f, spring(.45f, 600f), label = "tekan")
-    return graphicsLayer { scaleX = s; scaleY = s }.clickable(source, null, enabled, onClick = onClick)
+    val ring = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    return graphicsLayer { scaleX = s; scaleY = s }.drawWithContent {
+        drawContent()
+        val u = ring.value
+        if (u < 1f) drawCircle(Color.White.copy((1 - u) * .5f), 1f + size.maxDimension * .6f * u, style = Stroke(1f + 5f * (1 - u)))
+    }.clickable(source, null, enabled) {
+        if (sound) SeSound.tap()
+        scope.launch { ring.snapTo(0f); ring.animateTo(1f, tween(450)) }
+        onClick()
+    }
 }
 
 internal fun Modifier.slideIn(t: Float, dx: Float, dy: Float) = graphicsLayer {
@@ -53,7 +66,7 @@ internal fun Modifier.slideIn(t: Float, dx: Float, dy: Float) = graphicsLayer {
 
 /** Sekuens peluncuran: gelombang kejut, garis kecepatan, dan progres. */
 @Composable
-internal fun LaunchOverlay(icon: ImageBitmap?, name: String, steps: List<String>, progress: () -> Float) {
+internal fun LaunchOverlay(icon: ImageBitmap?, name: String, steps: List<String>, cancel: () -> Unit, progress: () -> Float) {
     val t = progress()
     Box(Modifier.fillMaxSize().background(Color(0xF508050A))
         .clickable(remember { MutableInteractionSource() }, null) {}, Alignment.Center) {
@@ -78,5 +91,8 @@ internal fun LaunchOverlay(icon: ImageBitmap?, name: String, steps: List<String>
             Text(steps[(t * steps.size).toInt().coerceIn(0, steps.lastIndex)] + "  ${(t * 100).toInt()}%",
                 color = Color(0xFF9A969F), fontSize = 26.sp, lineHeight = 36.sp)
         }
+        Text("Batal", Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).press { cancel() }
+            .border(2.dp, Glow, CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp)).padding(horizontal = 64.dp, vertical = 12.dp),
+            color = Color.White, fontSize = 28.sp)
     }
 }

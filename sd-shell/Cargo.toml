@@ -1,0 +1,12 @@
+[package]
+name = "sd-shell"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+vt100 = "0.16"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"

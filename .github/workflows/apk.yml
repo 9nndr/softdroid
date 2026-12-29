@@ -3,7 +3,37 @@ on: [push, workflow_dispatch]
 permissions:
   contents: write
 jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, platform: linux/arm64, runner: ubuntu-24.04-arm }
+          - { arch: armv7, platform: linux/arm/v7, runner: ubuntu-latest }
+          - { arch: x86_64, platform: linux/amd64, runner: ubuntu-latest }
+    runs-on: ${{ matrix.runner }}
+    env:
+      RUSTCHROME_REV: dc2c2d30d147dc0e22805649f007ef6a3926b1c6
+    steps:
+      - uses: docker/setup-qemu-action@v3
+      - name: Bangun sd-browser (musl)
+        run: |
+          git clone https://github.com/RustChrome/RustChrome rc
+          git -C rc checkout "$RUSTCHROME_REV"
+          docker run --rm --platform ${{ matrix.platform }} -v "$PWD/rc:/src" -w /src alpine:3.23 sh -ec '
+            apk add --no-cache build-base cargo pkgconf gtk+3.0-dev webkit2gtk-4.1-dev
+            export RUSTFLAGS="-C target-feature=-crt-static"
+            export CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_STRIP=true
+            cargo build --release --locked -p rustchrome
+            cp target/release/rustchrome sd-browser-${{ matrix.arch }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sd-browser-${{ matrix.arch }}
+          path: rc/sd-browser-${{ matrix.arch }}
+
   build:
+    needs: browser
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +47,17 @@ jobs:
           cargo install cargo-ndk --locked
       - name: Tes core
         run: cargo test --manifest-path rust/Cargo.toml
+      - name: sd-shell
+        run: |
+          mkdir -p dist
+          for p in aarch64:aarch64-unknown-linux-musl armv7:armv7-unknown-linux-musleabihf x86_64:x86_64-unknown-linux-musl; do
+            t=${p#*:}; rustup target add $t
+            RUSTFLAGS="-C linker=rust-lld" cargo build --release --manifest-path sd-shell/Cargo.toml --target $t
+            cp sd-shell/target/$t/release/sd-shell dist/sd-shell-${p%:*}
+            cp sd-shell/target/$t/release/sd-term dist/sd-term-${p%:*}
+          done
+      - uses: actions/download-artifact@v4
+        with: { pattern: sd-browser-*, path: dist, merge-multiple: true }
       - name: Bangun native
         run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" sh rust/build.sh
       - name: Ambil proot
@@ -54,8 +95,8 @@ jobs:
           if gh release view "v$VER" >/dev/null 2>&1; then
             echo "::notice::v$VER sudah dirilis. Naikkan versionName dan versionCode untuk rilis baru."; exit 0
           fi
-          mkdir dist
+          mkdir -p dist
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
             cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/SoftDroid-$VER-$abi.apk"
           done
-          gh release create "v$VER" dist/*.apk --target "$GITHUB_SHA" --title "SoftDroid $VER" --generate-notes
+          gh release create "v$VER" dist/*.apk dist/sd-* --target "$GITHUB_SHA" --title "SoftDroid $VER" --generate-notes

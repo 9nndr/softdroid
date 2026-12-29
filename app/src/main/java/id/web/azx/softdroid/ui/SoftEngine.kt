@@ -99,9 +99,11 @@ private fun T(text: String, size: Int, color: Color = Color.White, bold: Boolean
 @Composable
 private fun I(name: String, size: Int, tint: Color = Color(0xFFD5D3DA)) = Icon(seIcon(name), null, Modifier.size(size.dp), tint = tint)
 
-private fun Modifier.box(on: Boolean, r: Int = 18) = clip(RoundedCornerShape(r.dp))
+private fun cut(r: Int) = CutCornerShape(topStart = r.dp, bottomEnd = r.dp)
+
+private fun Modifier.box(on: Boolean, r: Int = 18) = clip(cut(r))
     .background(if (on) Brush.verticalGradient(listOf(Color(0xFF8E0A20), Color(0xFF3A0610))) else SolidColor(Color.White.copy(.06f)))
-    .border(2.dp, if (on) Red else Color.White.copy(.1f), RoundedCornerShape(r.dp))
+    .border(2.dp, if (on) Red else Color.White.copy(.1f), cut(r))
 
 private val Panel = Color(0xFF17181C)
 private val Muted = Color(0xFF9A969F)
@@ -205,10 +207,21 @@ fun SoftEngineScreen() {
     val current = games.firstOrNull { it.pkg == selected } ?: games.firstOrNull()
 
     val progress = remember { Animatable(0f) }
+    var snd by remember { mutableStateOf(prefs.getBoolean("snd", true).also { SeSound.on = it }) }
+    var launching by remember { mutableStateOf<Job?>(null) }
+    fun stop() {
+        val job = launching ?: return
+        job.cancel()
+        busy = false
+        SeSound.back()
+        // Tunggu perintah ADB yang sedang jalan selesai, baru pulihkan setelan.
+        scope.launch { job.join(); withContext(Dispatchers.IO) { runCatching { restore(prefs) } } }
+    }
     fun start(g: Game) {
         busy = true
+        SeSound.start()
         prefs.edit().putString("last", g.pkg).apply()
-        scope.launch {
+        launching = scope.launch {
             val job = async(Dispatchers.IO) {
                 if (Adb.isConnected()) runCatching {
                     @Suppress("DEPRECATION")
@@ -237,6 +250,7 @@ fun SoftEngineScreen() {
                 busy = false
                 return@launch
             }
+            SeSound.ready()
             context.packageManager.getLaunchIntentForPackage(g.pkg)?.let { context.startActivity(it) }
             busy = false
         }
@@ -264,7 +278,10 @@ fun SoftEngineScreen() {
     val temp = "%.1f°C".format(stats.third)
 
     val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, tween(750, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, spring(.6f, 110f)) }
+    val time = seTime()
+    val burst = remember { Animatable(0f) }
+    LaunchedEffect(mode) { if (mode == 2) { burst.snapTo(1f); burst.animateTo(0f, tween(1100)) } else burst.snapTo(0f) }
     val slide by animateIntAsState(mode * 142, spring(.65f, 500f), label = "mode")
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF08050A)), contentAlignment = Alignment.Center) {
         val scale = minOf(constraints.maxWidth / 1672f, constraints.maxHeight / 941f)
@@ -272,11 +289,27 @@ fun SoftEngineScreen() {
         val extra = (constraints.maxWidth / scale - 1672).toInt().coerceAtLeast(0)
         CompositionLocalProvider(LocalDensity provides Density(scale, 1f), LocalTextStyle provides TextStyle(color = Color.White)) {
             Box(Modifier.requiredSize((1672 + extra).dp, 941.dp)) {
-                Canvas(Modifier.fillMaxSize()) { scale(density, Offset.Zero) { frame(ram, spin, glow, extra.toFloat()) } }
+                Canvas(Modifier.fillMaxSize()) {
+                    scale(density, Offset.Zero) {
+                        aurora(time.value, 1672f + extra)
+                        frame(ram, spin, glow, extra.toFloat())
+                        reactorFx(time.value, Offset(836f + extra / 2f, 336f), burst.value)
+                        shine(time.value, extra / 2f)
+                    }
+                }
                 At(37, 40, 90, 66, Modifier.press { Nav.back() }.box(false)) { I("back", 48) }
                 At(176, 18, 122, 112) { Image(painterResource(R.drawable.logo_softengine), null, Modifier.fillMaxSize()) }
                 At(334, 34, 500, 58, center = false) { T("SoftEngine", 46, bold = true) }
                 At(334, 90, 500, 28, center = false) { T("powered by NusantaraDroid and SoftDroid", 20) }
+                At(1140 + extra, 36, 200, 68, Modifier.press { Nav.go(Screen.Adb) }.box(false)) {
+                    T(if (adb) "● ADB tersambung" else "● ADB terputus", 20, if (adb) Color(0xFF35E08A) else Muted)
+                }
+                At(1352 + extra, 36, 68, 68, Modifier.press(sound = false) {
+                    snd = !snd
+                    SeSound.on = snd
+                    prefs.edit().putBoolean("snd", snd).apply()
+                    SeSound.tap()
+                }.box(false)) { I(if (snd) "music" else "mute", 36) }
                 At(1433 + extra, 36, 200, 68, Modifier.box(false, 34)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("temp", 40); T(" $temp", 28) }
                 }
@@ -303,7 +336,12 @@ fun SoftEngineScreen() {
                 At(1204, 256, 426, 104, Modifier.box(false, 14)) {}
                 At(1204 + slide, 256, 142, 104, Modifier.box(true, 14)) {}
                 MODES.forEachIndexed { i, (label, _) ->
-                    At(1204 + i * 142, 256, 142, 104, Modifier.press { mode = i; prefs.edit().putInt("mode", i).apply() }) {
+                    At(1204 + i * 142, 256, 142, 104, Modifier.press(sound = false) {
+                        mode = i
+                        prefs.edit().putInt("mode", i).apply()
+                        SeSound.mode(i)
+                        Toast.makeText(context, listOf("Hemat: baterai lebih awet", "Seimbang: untuk harian", "Performa: mode game performa")[i], Toast.LENGTH_SHORT).show()
+                    }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             I(listOf("leaf", "gauge", "rocket")[i], 40); T(label, 22)
                         }
@@ -316,6 +354,7 @@ fun SoftEngineScreen() {
                         At(1226, y + 14, 44, 44) { I(icon, 42) }
                         At(1296, y, 230, 72, center = false) { T(label, 23) }
                         At(1536, y + 14, 80, 44, Modifier.clip(CircleShape).background(if (on) Red else Color(0xFF34303A)).clickable {
+                            SeSound.tap()
                             when (i) {
                                 0 -> { clean = !on; prefs.edit().putBoolean("clean", !on).apply() }
                                 1 -> { dnd = !on; prefs.edit().putBoolean("dnd", !on).apply() }
@@ -329,7 +368,7 @@ fun SoftEngineScreen() {
                 At(736, 350, 200, 36) { T("GHz CPU", 27, Muted) }
                 At(758, 392, 156, 42, Modifier.box(true, 21)) { T("RAM $percent", 24) }
                 At(636, 554, 400, 46) { T(current?.name ?: if (apps == null) "Memuat…" else "Belum ada game", 32, bold = true) }
-                At(625, 628, 423, 86, Modifier.press(current != null && !busy) { current?.let(::start) }) {
+                At(625, 628, 423, 86, Modifier.press(current != null && !busy, sound = false) { current?.let(::start) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) { I("play", 44, Color.White); T(if (busy) "  Menyiapkan…" else "  Mulai Game", 34, bold = true) }
                 }
                 }
@@ -347,7 +386,7 @@ fun SoftEngineScreen() {
                 }
                 if (busy) current?.let { g ->
                     LaunchOverlay(g.icon, g.name, listOfNotNull("Menyiapkan game", "Mode ${MODES[mode].first}".takeIf { adb },
-                        "Membersihkan RAM".takeIf { adb && clean }, "Meluncurkan")) { progress.value }
+                        "Membersihkan RAM".takeIf { adb && clean }, "Meluncurkan"), { stop() }) { progress.value }
                 }
             }
         }

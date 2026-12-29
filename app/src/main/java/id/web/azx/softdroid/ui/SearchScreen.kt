@@ -24,7 +24,7 @@ fun SearchScreen() {
         listOf(
             Hit("SoftEngine", "Game booster", "game", "boost performa fps", go(Screen.SoftEngine)),
             Hit("Pembersih", "RAM, cache, aplikasi latar", "clean", "cleaner cache sampah boost", go(Screen.Cleaner)),
-            Hit("Desktop", "Linux XFCE", "desktop", "linux x11 xfce", ::openDesktop),
+            Hit("Desktop", "Linux", "desktop", "linux x11", ::openDesktop),
             Hit("Terminal", "Shell, ADB, root", "terminal", "console modul ubuntu debian kali", go(Screen.Terminal)),
             Hit("ADB & root", "Sambungan nirkabel", "gear", "debugging pairing", go(Screen.Adb)),
             Hit("Penyimpanan", "Ruang dan kartu SD", "gear", "storage memori", go(Screen.Storage)),

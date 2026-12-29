@@ -40,6 +40,7 @@ class GamePanel : Service() {
         // Setelah dimatikan sistem, layanan dibuat ulang tanpa intent: baca pilihan terakhir.
         val prefs = getSharedPreferences("softengine", Context.MODE_PRIVATE)
         pkg = intent?.getStringExtra("pkg") ?: prefs.getString("last", "") ?: ""
+        SeSound.on = prefs.getBoolean("snd", true)
         mode = intent?.getIntExtra("mode", prefs.getInt("mode", 1)) ?: prefs.getInt("mode", 1)
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("se", "SoftEngine", NotificationManager.IMPORTANCE_LOW))
@@ -174,7 +175,7 @@ class GamePanel : Service() {
             }
             "Mode Performa" -> {
                 val next = (mode + 1) % MODES.size
-                if (adb("cmd game mode ${MODES[next].second} $pkg")) mode = next
+                if (adb("cmd game mode ${MODES[next].second} $pkg")) { mode = next; SeSound.mode(next) }
             }
             "Pembersih RAM" -> if (adb("am kill-all")) toast("RAM dibersihkan")
             "Screenshot" -> {
@@ -214,7 +215,7 @@ class GamePanel : Service() {
                 if (name == "Timer") since = SystemClock.elapsedRealtime()
                 syncHud()
             }
-            "Matikan" -> stopSelf()
+            "Matikan" -> { SeSound.back(); stopSelf() }
         }
         panel?.invalidate()
     }
@@ -327,7 +328,8 @@ class GamePanel : Service() {
         fun slideTo(to: Float, end: () -> Unit = {}) {
             android.animation.ValueAnimator.ofFloat(t, to).apply {
                 duration = 300
-                interpolator = android.view.animation.DecelerateInterpolator(2f)
+                interpolator = if (to > t) android.view.animation.OvershootInterpolator(.8f)
+                    else android.view.animation.DecelerateInterpolator(2f)
                 addUpdateListener { t = it.animatedValue as Float; invalidate() }
                 addListener(object : android.animation.AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: android.animation.Animator) = end()
@@ -445,7 +447,7 @@ class GamePanel : Service() {
                 light = level
                 if (up) adb("settings put system screen_brightness ${(level * 255).toInt().coerceAtLeast(5)}")
             } else if (up) {
-                if (hit != null) hit.second() else if (x in 470f..1200f + extra && y > 140) close()
+                if (hit != null) { SeSound.tap(); hit.second() } else if (x in 470f..1200f + extra && y > 140) close()
             }
             invalidate()
             return true

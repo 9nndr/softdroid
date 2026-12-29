@@ -117,7 +117,7 @@ fun OptionsScreen() {
 
                 SettingGroup(tr("Terminal dan Desktop")) {
                     SettingLine("Terminal", onClick = { Nav.go(Screen.Terminal) })
-                    SettingLine("Desktop", "Linux XFCE", onClick = { openDesktop() })
+                    SettingLine("Desktop", "Linux", onClick = { openDesktop() })
                     SettingLine(tr("Modul tambahan"), onClick = { Nav.go(Screen.Addons) })
                     Column(Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp)) {
                         Text(tr("Ukuran huruf terminal: {0}", font.toInt()), fontSize = 16.sp)

@@ -12,12 +12,24 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * XFCE minimal di atas Xvfb (server X11 tanpa layar fisik) di dalam proot. SoftDroid membaca
+ * Desktop sd-shell di atas Xvfb (server X11 tanpa layar fisik) di dalam proot. SoftDroid membaca
  * layarnya dari memori dan mengirim input lewat XTEST; tanpa VNC dan tanpa aplikasi lain.
  */
 object Desktop {
-    const val PACKAGES = "xvfb dbus xfwm4 xfce4-panel xfdesktop xfce4-settings xfce4-terminal thunar mousepad " +
-        "adwaita-icon-theme font-dejavu shared-mime-info librsvg rofi"
+    const val PACKAGES = "xvfb"
+    private const val RELEASE = "https://github.com/NusantaraDroid/SoftDroid/releases/latest/download"
+    /** Pasang X server, sd-shell, dan sd-term (diunduh, tidak ikut APK). */
+    const val INSTALL = "apk update && apk add $PACKAGES && for b in sd-shell sd-term; do wget -O /usr/local/bin/\$b $RELEASE/\$b-$(apk --print-arch) && chmod +x /usr/local/bin/\$b || exit 1; done"
+    /**
+     * Browser (RustChrome, MIT) di atas WebKitGTK. Opsional: binary diambil dulu supaya paket WebKit
+     * yang besar tidak ikut terpasang bila binary tidak tersedia.
+     */
+    const val BROWSER = "wget -O /tmp/sd-browser $RELEASE/sd-browser-$(apk --print-arch) && " +
+        "apk add gtk+3.0 webkit2gtk-4.1 adwaita-icon-theme font-dejavu curl && " +
+        "install -m755 /tmp/sd-browser /usr/local/bin/sd-browser && rm /tmp/sd-browser && " +
+        "mkdir -p /usr/share/applications && " +
+        "printf '[Desktop Entry]\\nType=Application\\nName=Browser\\nExec=/usr/local/bin/sd-browser\\n' " +
+        "> /usr/share/applications/sd-browser.desktop"
     const val ALPINE = "3.23"
     val WIDTHS = listOf(800, 960, 1280)
 
@@ -50,29 +62,12 @@ object Desktop {
         File(root, "tmp/.X11-unix/X7").delete()
     }
 
-    /** Tema ala macOS dari assets/desktop, dipasang sekali; ubahan pengguna sesudahnya tidak ditimpa. */
-    private fun theme() {
-        val mark = File(root, "root/.config/softdroid-theme")
-        if (mark.exists()) return
-        fun copy(from: String, to: File) {
-            val children = Engine.app.assets.list(from).orEmpty()
-            if (children.isNotEmpty()) children.forEach { copy("$from/$it", File(to, it)) }
-            else {
-                to.parentFile!!.mkdirs()
-                Engine.app.assets.open(from).use { input -> to.outputStream().use { input.copyTo(it) } }
-            }
-        }
-        copy("desktop/config", File(root, "root/.config"))
-        copy("desktop/themes", File(root, "root/.themes"))
-        mark.createNewFile()
-    }
-
     @Synchronized
     fun start() {
         if (process != null) return
         error.value = null
         try {
-            check(File(root, "usr/bin/Xvfb").exists()) {
+            check(File(root, "usr/bin/Xvfb").exists() && File(root, "usr/local/bin/sd-shell").exists() && File(root, "usr/local/bin/sd-term").exists()) {
                 tr("Paket X11 belum ada. Pasang ulang modul Desktop.")
             }
             val release = runCatching { File(root, "etc/alpine-release").readText().trim() }.getOrDefault("")
@@ -81,7 +76,6 @@ object Desktop {
                     tr("Pasang ulang modul Desktop.")
             }
             clean()
-            theme()
             val fb = File(root, "tmp/sdd/fb")
             check(fb.mkdirs()) { tr("Tidak bisa membuat folder kerja") }
             File(root, "tmp/.X11-unix").mkdirs()
@@ -91,20 +85,18 @@ object Desktop {
             val p = pb.start()
             process = p
             // -nolisten local/tcp: hanya soket di folder privat aplikasi yang tersisa.
+            // Alpine tanpa tzdata memakai UTC; TZ POSIX tandanya terbalik (WIB = LCL-7:00).
+            val offset = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000
+            val tz = "LCL%s%d:%02d".format(java.util.Locale.ROOT, if (offset < 0) "+" else "-", Math.abs(offset) / 60, Math.abs(offset) % 60)
             val script = """
-                export DISPLAY=:7 XDG_RUNTIME_DIR=/tmp/sdd XDG_CURRENT_DESKTOP=XFCE XDG_MENU_PREFIX=xfce-
-                export XFCE_PANEL_MIGRATE_DEFAULT=1 SHELL=/bin/sh NO_AT_BRIDGE=1
+                export TZ=$tz
+                export DISPLAY=:7 XDG_RUNTIME_DIR=/tmp/sdd SHELL=/bin/sh
                 export MOZ_DISABLE_CONTENT_SANDBOX=1 CHROMIUM_FLAGS=--no-sandbox
-                export DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/sdd/bus
+                export WEBKIT_DISABLE_COMPOSITING_MODE=1 RUSTCHROME_HWACCEL=never RUSTCHROME_LEAN=1
                 chmod 700 /tmp/sdd
-                dbus-daemon --session --fork --address=${'$'}DBUS_SESSION_BUS_ADDRESS
                 Xvfb :7 -screen 0 ${width}x${height()}x24 -fbdir /tmp/sdd/fb -nolisten tcp -nolisten local -ac &
                 i=0; while [ ! -S /tmp/.X11-unix/X7 ] && [ ${'$'}i -lt 100 ]; do sleep 0.2; i=${'$'}((i+1)); done
-                xfsettingsd &
-                xfwm4 --compositor=off &
-                xfce4-panel &
-                xfdesktop &
-                command -v rofi >/dev/null || apk add rofi &
+                /usr/local/bin/sd-shell &
             """.trimIndent()
             shell.execute { runCatching { p.outputStream.apply { write("$script\n".toByteArray()); flush() } } }
             KeepAlive.update()

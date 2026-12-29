@@ -16,7 +16,7 @@ import java.util.zip.ZipInputStream
 data class Module(val id: String, val label: String, val pm: String)
 
 object Modules {
-    /** Alpine + XFCE di Xvfb, lihat [Desktop]. */
+    /** Alpine + sd-shell di Xvfb, lihat [Desktop]. */
     val desktop = Module("desktop", "Desktop", "apk")
     val all = listOf(
         desktop,
@@ -198,7 +198,9 @@ object Modules {
 
     private fun desktopPackages() {
         status.value = tr("Memasang paket desktop…")
-        apk(desktop, "apk update && apk add ${Desktop.PACKAGES}", "Desktop")
+        apk(desktop, Desktop.INSTALL, "Desktop")
+        // Browser gagal dipasang tidak boleh menggagalkan Desktop.
+        runCatching { apk(desktop, Desktop.BROWSER, "Browser") }
     }
 
     /** Jalankan perintah apk di dalam modul Alpine, dengan progres dan pembatalan. */

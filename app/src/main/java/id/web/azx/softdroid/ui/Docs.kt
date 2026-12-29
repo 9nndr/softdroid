@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 
 private val DOCS = listOf(
     "Apa itu SoftDroid" to
-        "SoftDroid adalah ekosistem Android dari NusantaraDroid: pengelola file, terminal dan distro Linux, Desktop XFCE, ADB nirkabel dan root, game booster SoftEngine, serta add-on dokumen dan media dalam satu aplikasi.",
+        "SoftDroid adalah ekosistem Android dari NusantaraDroid: pengelola file, terminal dan distro Linux, Desktop, ADB nirkabel dan root, game booster SoftEngine, serta add-on dokumen dan media dalam satu aplikasi.",
     "Cara kerja aplikasi" to
         "" +
         "• Android/data, Android/obb, dan folder sistem diakses melalui ADB atau root.\n" +
@@ -47,7 +47,7 @@ private val DOCS = listOf(
         "Tersedia shell biasa, ADB, dan root. Modul Termux, Ubuntu, Debian, Kali, Fedora, Alpine, " +
         "dan Arch tersedia sebagai modul.",
     "SoftEngine dan Desktop" to
-        "SoftEngine mengatur mode game dan panel dalam game (sebagian fitur butuh ADB). Desktop menjalankan XFCE setelah modul Desktop dipasang.",
+        "SoftEngine mengatur mode game dan panel dalam game (sebagian fitur butuh ADB). Desktop menjalankan sd-shell setelah modul Desktop dipasang.",
     "Alat lain" to
         "• Analisis penyimpanan dan pencari file duplikat.\n" +
         "• Aplikasi: cadangkan APK dan copot; dengan ADB bisa paksa berhenti, nonaktifkan, hapus data.\n" +
@@ -56,7 +56,7 @@ private val DOCS = listOf(
 
 private val DOCS_EN = listOf(
     "What is SoftDroid" to
-        "SoftDroid is an Android ecosystem by NusantaraDroid: file management, terminal and Linux distros, an XFCE desktop, wireless ADB and root tools, the SoftEngine game booster, and document and media add-ons in one app.",
+        "SoftDroid is an Android ecosystem by NusantaraDroid: file management, terminal and Linux distros, a desktop, wireless ADB and root tools, the SoftEngine game booster, and document and media add-ons in one app.",
     "How the app works" to
         "• Android/data, Android/obb and system folders are accessed through ADB or root.\n",
     "Managing files" to
@@ -70,7 +70,7 @@ private val DOCS_EN = listOf(
     "Terminal and Linux modules" to
         "Regular, ADB and root shells are available. Termux, Ubuntu, Debian, Kali, Fedora, Alpine and Arch are available as modules.",
     "SoftEngine and Desktop" to
-        "SoftEngine sets game modes and shows an in-game panel (some features need ADB). Desktop runs XFCE once the Desktop module is installed.",
+        "SoftEngine sets game modes and shows an in-game panel (some features need ADB). Desktop runs sd-shell once the Desktop module is installed.",
     "Other tools" to
         "• Storage analysis and duplicate file finder.\n• Apps: back up APKs and uninstall; with ADB you can force stop, disable and clear data.\n• FTP server for access from a PC. FTP is not encrypted, use it only on trusted networks.",
 )

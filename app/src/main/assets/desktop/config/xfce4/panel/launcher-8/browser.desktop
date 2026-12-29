@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Browser
-Icon=/root/.config/softdroid-icons/browser.svg
-Exec=exo-open --launch WebBrowser
