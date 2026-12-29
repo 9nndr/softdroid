@@ -49,13 +49,14 @@ jobs:
         run: cargo test --manifest-path rust/Cargo.toml
       - name: sd-shell
         run: |
-          mkdir -p dist
+          mkdir -p dist app/src/main/assets/bin
           for p in aarch64:aarch64-unknown-linux-musl armv7:armv7-unknown-linux-musleabihf x86_64:x86_64-unknown-linux-musl; do
             t=${p#*:}; rustup target add $t
             RUSTFLAGS="-C linker=rust-lld" cargo build --release --manifest-path sd-shell/Cargo.toml --target $t
             cp sd-shell/target/$t/release/sd-shell dist/sd-shell-${p%:*}
             cp sd-shell/target/$t/release/sd-term dist/sd-term-${p%:*}
           done
+          cp dist/sd-shell-* dist/sd-term-* app/src/main/assets/bin/
       - uses: actions/download-artifact@v4
         with: { pattern: sd-browser-*, path: dist, merge-multiple: true }
       - name: Bangun native
