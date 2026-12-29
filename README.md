@@ -37,15 +37,6 @@ Grab the latest APK from [Releases](https://github.com/NusantaraDroid/SoftDroid/
 
 Requires Android 8.0+. To reach `Android/data` and other restricted folders, open **Menu → ADB / root access** and follow the wireless pairing steps (Wi-Fi needed, pairing is one-time).
 
-## Screenshots
-
-| | | |
-|---|---|---|
-| ![Files](docs/berkas.jpg) | ![Home](docs/beranda.jpg) | ![Analysis](docs/analisis.jpg) |
-| *Files* | *Home* | *Storage analysis* |
-| ![Tools](docs/menu-alat.jpg) | ![FTP](docs/ftp.jpg) | ![ADB/root](docs/adb-root.jpg) |
-| *Tools* | *FTP server* | *ADB / root* |
-
 ## Building
 
 1. Install Android Studio, the NDK, and Rust (`rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`, then `cargo install cargo-ndk`)
