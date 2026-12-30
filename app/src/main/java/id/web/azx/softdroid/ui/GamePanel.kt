@@ -327,6 +327,9 @@ class GamePanel : Service() {
 
     private fun refresh() = wm.defaultDisplay.refreshRate.toInt()
 
+    /** Pegas sederhana; di luar inner class karena Kotlin melarang nested class di dalamnya. */
+    private class Spring(var v: Float) { var vel = 0f }
+
     /** Panel SoftEngine: sidebar + halaman, atau bar mini. Koordinat mengikuti mockup. */
     private inner class Panel : View(this@GamePanel) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -342,7 +345,6 @@ class GamePanel : Service() {
         private var born = SystemClock.uptimeMillis()
         private var down: RectF? = null
 
-        private class Spring(var v: Float) { var vel = 0f }
         private val springs = HashMap<String, Spring>()
         private val reduce = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         private val blend = android.animation.ArgbEvaluator()
