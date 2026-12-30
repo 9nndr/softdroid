@@ -9,8 +9,10 @@ jobs:
       matrix:
         include:
           - { arch: aarch64, platform: linux/arm64, runner: ubuntu-24.04-arm }
-          - { arch: armv7, platform: linux/arm/v7, runner: ubuntu-latest }
-          - { arch: x86_64, platform: linux/amd64, runner: ubuntu-latest }
+          # armv7 and x86_64 are built on demand: they need QEMU or a second
+          # native job and roughly double the wall time. The phone is arm64.
+          # - { arch: armv7, platform: linux/arm/v7, runner: ubuntu-latest }
+          # - { arch: x86_64, platform: linux/amd64, runner: ubuntu-latest }
     runs-on: ${{ matrix.runner }}
     env:
       RUSTCHROME_REV: dc2c2d30d147dc0e22805649f007ef6a3926b1c6
@@ -97,7 +99,7 @@ jobs:
             echo "::notice::v$VER sudah dirilis. Naikkan versionName dan versionCode untuk rilis baru."; exit 0
           fi
           mkdir -p dist
-          for abi in arm64-v8a armeabi-v7a x86_64 universal; do
+          for abi in arm64-v8a universal; do
             cp "app/build/outputs/apk/release/app-$abi-release.apk" "dist/SoftDroid-$VER-$abi.apk"
           done
           gh release create "v$VER" dist/*.apk dist/sd-* --target "$GITHUB_SHA" --title "SoftDroid $VER" --generate-notes
