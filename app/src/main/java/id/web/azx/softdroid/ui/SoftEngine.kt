@@ -300,9 +300,9 @@ fun SoftEngineScreen() {
                 At(37, 40, 90, 66, Modifier.press { Nav.back() }.box(false)) { I("back", 48) }
                 At(176, 18, 122, 112) { Image(painterResource(R.drawable.logo_softengine), null, Modifier.fillMaxSize()) }
                 At(334, 34, 500, 58, center = false) { T("SoftEngine", 46, bold = true) }
-                At(334, 90, 500, 28, center = false) { T("powered by NusantaraDroid and SoftDroid", 20) }
+                At(334, 90, 500, 28, center = false) { T("SoftDroid", 20) }
                 At(1140 + extra, 36, 200, 68, Modifier.press { Nav.go(Screen.Adb) }.box(false)) {
-                    T(if (adb) "● ADB tersambung" else "● ADB terputus", 20, if (adb) Color(0xFF35E08A) else Muted)
+                    T(if (adb) "● ADB " + tr("Tersambung") else "● ADB " + tr("Terputus"), 20, if (adb) Color(0xFF35E08A) else Muted)
                 }
                 At(1352 + extra, 36, 68, 68, Modifier.press(sound = false) {
                     snd = !snd

@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import id.web.azx.softdroid.core.*
@@ -43,10 +44,13 @@ class PickerActivity : ComponentActivity() {
         val multiple = intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         setContent {
             SdTheme {
-                SystemBars()
-                Surface(Modifier.fillMaxSize()) {
-                    if (granted) Picker(types, multiple, ::finish, ::deliver)
-                    else Box(contentAlignment = Alignment.Center) { FileAccessButton() }
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (Language.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    SystemBars()
+                    Surface(Modifier.fillMaxSize()) {
+                        if (granted) Picker(types, multiple, ::finish, ::deliver)
+                        else Box(contentAlignment = Alignment.Center) { FileAccessButton() }
+                    }
                 }
             }
         }

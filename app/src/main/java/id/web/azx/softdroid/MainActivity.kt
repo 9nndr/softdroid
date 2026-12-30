@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import id.web.azx.softdroid.adb.Adb
@@ -31,10 +32,13 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && !Adb.wireless) reconnectAdb()
         setContent {
             SdTheme {
-                SystemBars()
-                Surface(Modifier.fillMaxSize()) {
-                    if (granted) App() else Box(contentAlignment = Alignment.Center) {
-                        FileAccessButton()
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (Language.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    SystemBars()
+                    Surface(Modifier.fillMaxSize()) {
+                        if (granted) App() else Box(contentAlignment = Alignment.Center) {
+                            FileAccessButton()
+                        }
                     }
                 }
             }
@@ -92,6 +96,7 @@ private fun App() {
         Screen.SoftEngine -> SoftEngineScreen()
         Screen.Search -> SearchScreen()
         Screen.Cleaner -> CleanerScreen()
+        Screen.Backup -> BackupScreen()
         is Screen.Viewer -> key(screen) { ViewerScreen(screen) }
     } }
 

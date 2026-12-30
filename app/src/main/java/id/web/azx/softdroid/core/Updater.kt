@@ -20,7 +20,7 @@ data class Update(val version: String, val notes: String, val url: String, val s
 
 /** Pembaruan dari GitHub Releases; APK dipilih sesuai arsitektur perangkat. */
 object Updater {
-    private const val LATEST = "https://api.github.com/repos/NusantaraDroid/SoftDroid/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/9nndr/softdroid/releases/latest"
     var found by mutableStateOf<Update?>(null)
 
     fun current(context: Context): String =

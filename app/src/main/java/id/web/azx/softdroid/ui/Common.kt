@@ -60,6 +60,7 @@ sealed class Screen {
     data object SoftEngine : Screen()
     data object Search : Screen()
     data object Cleaner : Screen()
+    data object Backup : Screen()
     data class Viewer(val path: String, val kind: Kind) : Screen()
 }
 

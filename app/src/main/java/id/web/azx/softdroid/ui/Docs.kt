@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 
 private val DOCS = listOf(
     "Apa itu SoftDroid" to
-        "SoftDroid adalah ekosistem Android dari NusantaraDroid: pengelola file, terminal dan distro Linux, Desktop, ADB nirkabel dan root, game booster SoftEngine, serta add-on dokumen dan media dalam satu aplikasi.",
+        "SoftDroid adalah ekosistem Android: pengelola file, terminal dan distro Linux, Desktop, ADB nirkabel dan root, game booster SoftEngine, serta add-on dokumen dan media dalam satu aplikasi.",
     "Cara kerja aplikasi" to
         "" +
         "• Android/data, Android/obb, dan folder sistem diakses melalui ADB atau root.\n" +
@@ -56,7 +56,7 @@ private val DOCS = listOf(
 
 private val DOCS_EN = listOf(
     "What is SoftDroid" to
-        "SoftDroid is an Android ecosystem by NusantaraDroid: file management, terminal and Linux distros, a desktop, wireless ADB and root tools, the SoftEngine game booster, and document and media add-ons in one app.",
+        "SoftDroid is an Android ecosystem: file management, terminal and Linux distros, a desktop, wireless ADB and root tools, the SoftEngine game booster, and document and media add-ons in one app.",
     "How the app works" to
         "• Android/data, Android/obb and system folders are accessed through ADB or root.\n",
     "Managing files" to
@@ -76,12 +76,57 @@ private val DOCS_EN = listOf(
 )
 
 /** Dokumentasi buka-tutup: hanya judul yang tampil sampai diketuk. */
+private val DOCS_AR = listOf(
+    "ما هو SoftDroid" to
+        "SoftDroid بيئة أندرويد متكاملة: مدير ملفات، وطرفية وتوزيعات Linux، وسطح مكتب، وADB لاسلكي وصلاحيات root، ومعزّز ألعاب SoftEngine، ووحدات إضافية للمستندات والوسائط في تطبيق واحد.",
+    "كيف يعمل التطبيق" to
+        "• يُفتح Android/data وAndroid/obb ومجلدات النظام عبر ADB أو root.\n",
+    "إدارة الملفات" to
+        "• اضغط مطولًا أو اضغط ⋮ للتحديد، ثم انسخ أو انقل أو احذف أو شارك.\n" +
+        "• زر «إضافة» ينشئ ملفًا أو مجلدًا جديدًا.\n" +
+        "• عند الرفع من الويب أو من تطبيق آخر، اختر SoftDroid في منتقي الملفات.\n" +
+        "• الأرشيفات: إنشاء ZIP، واستخراج ZIP و7z وTAR وGZ وBZ2 وXZ.\n" +
+        "• عند تفعيل «نقل المحذوف إلى سلة المهملات» يمكن استعادة الملفات من المهملات.",
+    "المحرر والمعاينة" to
+        "يمكن تحرير النصوص والأكواد. تتوفر معاينة لـ HTML وMarkdown وSVG وJSON وCSV، " +
+        "مع عارضات للصور والصوت والفيديو وPDF وhex ومعلومات APK.",
+    "ADB وصلاحيات root" to
+        "أندرويد 11 فأحدث:\n" +
+        "1. افتح ADB وroot ثم اضغط «بدء الإقران».\n" +
+        "2. افتح التصحيح اللاسلكي واختر إقران الجهاز بالرمز.\n" +
+        "3. اكتب الرمز في إشعار SoftDroid.\n\n" +
+        "بعد إعادة تشغيل الهاتف أعد تفعيل التصحيح اللاسلكي. ADB يمنح صلاحيات shell فقط؛ " +
+        "بيانات /data/data الخاصة تحتاج root.\n\n" +
+        "أندرويد 8–10: نفّذ adb tcpip 5555 من الكمبيوتر، ثم اضغط «اتصال» واختر «سماح».",
+    "إعادة التحميل وbuild.prop" to
+        "يحتاج root. كلاهما في القائمة الجانبية لصفحة الملفات. عند حفظ ملف نظام تُنسخ النسخة " +
+        "الأصلية باسم .softdroid.bak. بعض الأنوية ترفض إعادة التحميل. تعديل خاطئ في build.prop " +
+        "قد يمنع الهاتف من الإقلاع.",
+    "الطرفية ووحدات Linux" to
+        "تتوفر طرفية عادية وADB وroot. وحدات Termux وUbuntu وDebian وKali وFedora وAlpine " +
+        "وArch متاحة كوحدات.",
+    "SoftEngine وسطح المكتب" to
+        "SoftEngine يضبط أوضاع الألعاب ويعرض لوحة داخل اللعبة (بعض الميزات تحتاج ADB). سطح المكتب يشغّل sd-shell بعد تثبيت وحدة سطح المكتب.",
+    "أدوات أخرى" to
+        "• تحليل التخزين والبحث عن الملفات المكرّرة.\n" +
+        "• التطبيقات: نسخ APK احتياطيًا وإلغاء التثبيت؛ ومع ADB يمكن الإيقاف الإجباري والتعطيل ومسح البيانات.\n" +
+        "• خادم FTP للوصول من الكمبيوتر. FTP غير مشفّر، استخدمه على شبكات موثوقة فقط.",
+)
+
 @Composable
 fun DocsSection() {
     val open = remember { mutableStateListOf<Int>() }
-    val docs = if (Language.english) DOCS_EN else DOCS
+    val docs = when {
+        Language.arabic -> DOCS_AR
+        Language.english -> DOCS_EN
+        else -> DOCS
+    }
     Column(Modifier.fillMaxWidth()) {
-        Text(if (Language.english) "Documentation" else "Dokumentasi", Modifier.padding(start = 4.dp, bottom = 8.dp), fontWeight = FontWeight.Bold)
+        Text(when {
+                Language.arabic -> "الدليل"
+                Language.english -> "Documentation"
+                else -> "Dokumentasi"
+            }, Modifier.padding(start = 4.dp, bottom = 8.dp), fontWeight = FontWeight.Bold)
         Column(Modifier.fillMaxWidth().elevatedCard(RoundedCornerShape(18.dp))) {
             docs.forEachIndexed { i, (title, body) ->
                 val expanded = i in open

@@ -72,7 +72,7 @@ fun OptionsScreen() {
                     Column(Modifier.padding(16.dp, 12.dp)) {
                         Text(tr("Bahasa"), fontSize = 16.sp)
                         Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
-                            listOf(tr("Sistem"), "Indonesia", "English").forEachIndexed { i, label ->
+                            listOf("العربية", "English", "Indonesia").forEachIndexed { i, label ->
                                 FilterChip(selected = Language.choice == i, onClick = { Language.set(context, i) },
                                     label = { Text(label) }, modifier = Modifier.padding(end = 8.dp))
                             }
@@ -89,6 +89,11 @@ fun OptionsScreen() {
                     SettingToggle(tr("Hapus ke tempat sampah dulu"), Opts.trash) { Opts.trash = it; Opts.save() }
                     SettingLine(tr("Hapus semua penanda"), value = "$marks", last = true,
                         onClick = { if (marks > 0) forget = true })
+                }
+
+                SettingGroup(tr("Data aplikasi")) {
+                    SettingLine(tr("Cadangkan dan pulihkan"), tr("Ekspor pengaturan, penanda, dan tampilan."),
+                        icon = "folder", onClick = { Nav.go(Screen.Backup) })
                 }
 
                 SettingGroup(tr("Penyimpanan")) {

@@ -20,9 +20,9 @@
   <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
   <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
 
-  <application android:name=".SdApp" android:label="SoftDroid" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar"
-    android:allowBackup="false" android:requestLegacyExternalStorage="true">
-    <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:launchMode="singleTask"
+  <application android:name="id.web.azx.softdroid.SdApp" android:label="SoftDroid" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.NoActionBar"
+    android:allowBackup="false" android:supportsRtl="true" android:requestLegacyExternalStorage="true">
+    <activity android:name="id.web.azx.softdroid.MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:launchMode="singleTask"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
@@ -45,7 +45,7 @@
       </intent-filter>
     </activity>
     <!-- Muncul saat web atau aplikasi lain meminta file (unggah, lampiran) -->
-    <activity android:name=".PickerActivity" android:exported="true" android:excludeFromRecents="true">
+    <activity android:name="id.web.azx.softdroid.PickerActivity" android:exported="true" android:excludeFromRecents="true">
       <intent-filter>
         <action android:name="android.intent.action.GET_CONTENT"/>
         <category android:name="android.intent.category.DEFAULT"/>
@@ -53,18 +53,18 @@
         <data android:mimeType="*/*"/>
       </intent-filter>
     </activity>
-    <service android:name=".ui.GamePanel" android:exported="false" android:foregroundServiceType="specialUse">
+    <service android:name="id.web.azx.softdroid.ui.GamePanel" android:exported="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Panel game mengambang yang diminta pengguna"/>
     </service>
-    <receiver android:name=".adb.PairingReceiver" android:exported="false"/>
-    <service android:name=".core.KeepAlive" android:exported="false" android:foregroundServiceType="dataSync|specialUse">
+    <receiver android:name="id.web.azx.softdroid.adb.PairingReceiver" android:exported="false"/>
+    <service android:name="id.web.azx.softdroid.core.KeepAlive" android:exported="false" android:foregroundServiceType="dataSync|specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Sesi terminal yang diminta pengguna tetap berjalan"/>
     </service>
     <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files"
       android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths"/>
     </provider>
-    <provider android:name=".core.SdDocuments" android:authorities="${applicationId}.documents"
+    <provider android:name="id.web.azx.softdroid.core.SdDocuments" android:authorities="${applicationId}.documents"
       android:exported="true" android:grantUriPermissions="true"
       android:permission="android.permission.MANAGE_DOCUMENTS">
       <intent-filter>

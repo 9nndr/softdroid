@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
  */
 object Desktop {
     const val PACKAGES = "xvfb"
-    private const val RELEASE = "https://github.com/NusantaraDroid/SoftDroid/releases/latest/download"
+    private const val RELEASE = "https://github.com/9nndr/softdroid/releases/latest/download"
     /** Pasang X server, sd-shell, dan sd-term (diunduh, tidak ikut APK). */
     const val INSTALL = "apk update && apk add $PACKAGES && for b in sd-shell sd-term; do wget -O /usr/local/bin/\$b $RELEASE/\$b-$(apk --print-arch) && chmod +x /usr/local/bin/\$b || exit 1; done"
     /**

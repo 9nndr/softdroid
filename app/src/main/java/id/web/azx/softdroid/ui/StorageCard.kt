@@ -180,8 +180,8 @@ fun StorageCard(space: Pair<Long, Long>?, changes: Any?, open: () -> Unit, openS
         val nameSp = with(LocalDensity.current) { (u * 40f).toSp() }
         Row(Modifier.offset(u * 174f, u * -14f).size(u * 420f, u * 56f),
             Arrangement.Center, Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.logo_nsd), null, Modifier.size(u * 52f).clip(RoundedCornerShape(u * 14f)))
-            Text("NusantaraDroid", Modifier.padding(start = u * 10f), color = ink, fontSize = nameSp,
+            Image(painterResource(R.drawable.logo_softdroid), null, Modifier.size(u * 52f).clip(RoundedCornerShape(u * 14f)))
+            Text("SoftDroid", Modifier.padding(start = u * 10f), color = ink, fontSize = nameSp,
                 lineHeight = nameSp * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
 

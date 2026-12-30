@@ -7,11 +7,11 @@ android {
   namespace = "id.web.azx.softdroid"
   compileSdk = 35
   defaultConfig {
-    applicationId = "id.web.azx.softdroid"
+    applicationId = "com.anir.softdroid"
     minSdk = 26
     targetSdk = 35
-    versionCode = 9
-    versionName = "3.6"
+    versionCode = 1
+    versionName = "1.0"
   }
   buildFeatures { compose = true }
   signingConfigs {
