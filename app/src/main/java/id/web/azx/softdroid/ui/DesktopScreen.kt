@@ -1,6 +1,5 @@
 package id.web.azx.softdroid.ui
 
-import kotlinx.coroutines.launch
 import id.web.azx.softdroid.core.tr
 import android.app.Activity
 import android.content.pm.ActivityInfo
@@ -36,7 +35,6 @@ fun DesktopScreen(onClose: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var log by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) { Desktop.start() }
     // Desktop jauh lebih nyaman melebar; orientasi dikembalikan saat keluar.
     val activity = LocalContext.current as? Activity
@@ -59,8 +57,6 @@ fun DesktopScreen(onClose: () -> Unit) {
                 listOf("back" to X11.LEFT, "down" to X11.DOWN, "up" to X11.UP, "chevron" to X11.RIGHT).forEach { (icon, sym) ->
                     IconBtn(icon, icon) { view?.key(sym) }
                 }
-                TextButton({ scope.launch { val t = Desktop.copied(); if (t.isNotEmpty()) clipboard.setText(AnnotatedString(t)) } }) { Text(tr("Salin")) }
-                TextButton({ clipboard.getText()?.text?.let { t -> Desktop.input { type(t) } } }) { Text(tr("Tempel")) }
                 Box {
                     TextButton({ menu = true }) { Text(tr("Ukuran")) }
                     DropdownMenu(menu, { menu = false }) {

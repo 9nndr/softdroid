@@ -127,27 +127,6 @@ fun TerminalScreen() {
                     }
                     IconBtn("close", tr("Tutup sesi")) { session?.let { Terminals.close(it) } }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    @Composable
-                    fun key(label: String, go: () -> Unit, on: Boolean) {
-                        TextButton(go, contentPadding = PaddingValues(8.dp)) {
-                            if (label in PATHS) Icon(ic(label), label) else Text(label, if (on) Modifier.background(Color.White.copy(.22f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp) else Modifier, color = Color.White)
-                        }
-                    }
-                    key("ESC", { view?.key("ESC") }, false)
-                    key("TAB", { view?.key("TAB") }, false)
-                    key("CTRL", { ctrl = !ctrl; view?.ctrl = ctrl }, ctrl)
-                    key("ALT", { alt = !alt; view?.alt = alt }, alt)
-                    listOf("back" to "LEFT", "down" to "DOWN", "up" to "UP", "chevron" to "RIGHT", "HOME" to "HOME",
-                        "END" to "END", "PGUP" to "PGUP", "PGDN" to "PGDN").forEach { (label, name) ->
-                        key(label, { view?.key(name) }, false)
-                    }
-                    listOf("|", "/", "-", "~", ">", "&").forEach { ch -> key(ch, { view?.type(ch) }, false) }
-                    key(tr("Tempel"), { view?.paste() }, false)
-                    key(tr("Salin layar"), { view?.let { copyText(context, it.visibleText()) } }, false)
-                    key("keyboard", { view?.showKeyboard() }, false)
-                }
                 if (session != null) {
                     val revision by session.revision.collectAsState()
                     AndroidView(
@@ -169,6 +148,27 @@ fun TerminalScreen() {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Button({ start(Access.APP, cwd) }) { Text(tr("Buka shell")) }
                     }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    @Composable
+                    fun key(label: String, go: () -> Unit, on: Boolean) {
+                        TextButton(go, contentPadding = PaddingValues(8.dp)) {
+                            if (label in PATHS) Icon(ic(label), label) else Text(label, if (on) Modifier.background(Color.White.copy(.22f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp) else Modifier, color = Color.White)
+                        }
+                    }
+                    key("ESC", { view?.key("ESC") }, false)
+                    key("TAB", { view?.key("TAB") }, false)
+                    key("CTRL", { ctrl = !ctrl; view?.ctrl = ctrl }, ctrl)
+                    key("ALT", { alt = !alt; view?.alt = alt }, alt)
+                    listOf("back" to "LEFT", "down" to "DOWN", "up" to "UP", "chevron" to "RIGHT", "HOME" to "HOME",
+                        "END" to "END", "PGUP" to "PGUP", "PGDN" to "PGDN").forEach { (label, name) ->
+                        key(label, { view?.key(name) }, false)
+                    }
+                    listOf("|", "/", "-", "~", ">", "&").forEach { ch -> key(ch, { view?.type(ch) }, false) }
+                    key(tr("Tempel"), { view?.paste() }, false)
+                    key(tr("Salin layar"), { view?.let { copyText(context, it.visibleText()) } }, false)
+                    key("keyboard", { view?.showKeyboard() }, false)
                 }
                 }
             }

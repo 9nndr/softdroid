@@ -26,7 +26,7 @@ private val Glow = Color(0xFFFF0A2F)
 
 internal fun seIcon(name: String): ImageVector = Icons.Rounded.run {
     when (name) {
-        "back" -> ChevronLeft; "temp" -> Thermostat; "bolt" -> Bolt; "info" -> Info; "leaf" -> Eco
+        "back" -> ChevronLeft; "home" -> Home; "vibrate" -> Vibration; "snow" -> AcUnit; "temp" -> Thermostat; "bolt" -> Bolt; "info" -> Info; "leaf" -> Eco
         "gauge" -> Speed; "rocket" -> RocketLaunch; "ram" -> Memory; "game" -> SportsEsports
         "dnd" -> DoNotDisturbOn; "reload" -> Autorenew; "add" -> Add; "play" -> PlayArrow
         "minus" -> Remove; "square" -> Fullscreen; "gear" -> Settings; "down" -> KeyboardArrowDown

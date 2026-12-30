@@ -10,8 +10,8 @@ android {
     applicationId = "id.web.azx.softdroid"
     minSdk = 26
     targetSdk = 35
-    versionCode = 8
-    versionName = "3.5"
+    versionCode = 9
+    versionName = "3.6"
   }
   buildFeatures { compose = true }
   signingConfigs {

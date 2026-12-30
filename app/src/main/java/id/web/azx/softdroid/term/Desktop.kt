@@ -16,10 +16,10 @@ import kotlin.concurrent.thread
  * layarnya dari memori dan mengirim input lewat XTEST; tanpa VNC dan tanpa aplikasi lain.
  */
 object Desktop {
-    const val PACKAGES = "xvfb font-dejavu adwaita-icon-theme pcmanfm mousepad galculator xarchiver evince ristretto imagemagick imagemagick-svg xclip pulseaudio"
+    const val PACKAGES = "xvfb"
     private const val RELEASE = "https://github.com/NusantaraDroid/SoftDroid/releases/latest/download"
-    /** Pasang X server. sd-shell dan sd-term ikut APK, lihat [installShell]. */
-    const val INSTALL = "apk update && apk add $PACKAGES"
+    /** Pasang X server, sd-shell, dan sd-term (diunduh, tidak ikut APK). */
+    const val INSTALL = "apk update && apk add $PACKAGES && for b in sd-shell sd-term; do wget -O /usr/local/bin/\$b $RELEASE/\$b-$(apk --print-arch) && chmod +x /usr/local/bin/\$b || exit 1; done"
     /**
      * Browser (RustChrome, MIT) di atas WebKitGTK. Opsional: binary diambil dulu supaya paket WebKit
      * yang besar tidak ikut terpasang bila binary tidak tersedia.
@@ -46,7 +46,7 @@ object Desktop {
     private val root get() = Modules.dir(Modules.desktop)
 
     private val prefs get() = Engine.app.getSharedPreferences("softdroid", 0)
-    var width: Int get() = prefs.getInt("deskWidth", 1280); set(v) = prefs.edit().putInt("deskWidth", v).apply()
+    var width: Int get() = prefs.getInt("deskWidth", 960); set(v) = prefs.edit().putInt("deskWidth", v).apply()
 
     /** Tinggi layar X mengikuti perbandingan layar HP dalam posisi melebar, dikurangi bilah atas. */
     private fun height(): Int {
@@ -62,29 +62,11 @@ object Desktop {
         File(root, "tmp/.X11-unix/X7").delete()
     }
 
-    /** Salin sd-shell dan sd-term dari APK, selalu ditimpa supaya versinya sama dengan aplikasi. */
-    private fun installShell() {
-        val arch = when (android.os.Build.SUPPORTED_ABIS[0]) { "arm64-v8a" -> "aarch64"; "x86_64" -> "x86_64"; else -> "armv7" }
-        val bin = File(root, "usr/local/bin").apply { mkdirs() }
-        for (name in listOf("sd-shell", "sd-term")) {
-            // APK tanpa aset (build lokal tanpa langkah CI): biarkan berkas yang sudah ada.
-            runCatching {
-                Engine.app.assets.open("bin/$name-$arch").use { input ->
-                    val part = File(bin, "$name.part")
-                    part.outputStream().use { input.copyTo(it) }
-                    check(part.setExecutable(true, false) && part.renameTo(File(bin, name)))
-                }
-            }
-        }
-    }
-
     @Synchronized
     fun start() {
         if (process != null) return
         error.value = null
         try {
-            log.delete() // supaya tombol Log tidak menampilkan sisa sesi lama
-            installShell()
             check(File(root, "usr/bin/Xvfb").exists() && File(root, "usr/local/bin/sd-shell").exists() && File(root, "usr/local/bin/sd-term").exists()) {
                 tr("Paket X11 belum ada. Pasang ulang modul Desktop.")
             }
@@ -114,47 +96,11 @@ object Desktop {
                 chmod 700 /tmp/sdd
                 Xvfb :7 -screen 0 ${width}x${height()}x24 -fbdir /tmp/sdd/fb -nolisten tcp -nolisten local -ac &
                 i=0; while [ ! -S /tmp/.X11-unix/X7 ] && [ ${'$'}i -lt 100 ]; do sleep 0.2; i=${'$'}((i+1)); done
-                mkdir -p /root/.config/gtk-3.0
-                [ -d /sdcard/Download ] && [ ! -f /root/.config/gtk-3.0/bookmarks ] && printf 'file:///sdcard/Download Unduhan\nfile:///sdcard/DCIM Kamera\nfile:///sdcard/Pictures Gambar\nfile:///sdcard/Documents Berkas HP\n' > /root/.config/gtk-3.0/bookmarks
-                export PULSE_SERVER=unix:/tmp/sdd/pulse
-                pulseaudio -n --exit-idle-time=-1 --disable-shm=true -L "module-null-sink sink_name=sd" -L "module-native-protocol-unix socket=/tmp/sdd/pulse auth-anonymous=1" -L "module-simple-protocol-tcp listen=127.0.0.1 port=4718 record=true source=sd.monitor format=s16le rate=44100 channels=2" &
                 /usr/local/bin/sd-shell &
             """.trimIndent()
             shell.execute { runCatching { p.outputStream.apply { write("$script\n".toByteArray()); flush() } } }
             KeepAlive.update()
             thread { connect(p, File(fb, "Xvfb_screen0")) }
-            thread { sound(p) }
-            thread {
-                val battery = Engine.app.getSystemService(android.os.BatteryManager::class.java)
-                val conn = Engine.app.getSystemService(android.net.ConnectivityManager::class.java)
-                while (process === p) {
-                    runCatching {
-                        val caps = conn.getNetworkCapabilities(conn.activeNetwork)
-                        val net = when {
-                            caps == null -> "Offline"
-                            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-                            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Seluler"
-                            else -> "Online"
-                        }
-                        val level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                        File(root, "tmp/sd-status").writeText("$level ${if (battery.isCharging) 1 else 0} $net")
-                    }
-                    Thread.sleep(10_000)
-                }
-            }
-            val power = File(root, "tmp/sd-power").apply { delete() }
-            thread {
-                while (process === p) {
-                    val c = runCatching { power.readText().trim() }.getOrDefault("")
-                    if (c.isNotEmpty()) {
-                        power.delete()
-                        stop()
-                        if (c == "restart") start() else error.value = tr("Desktop dimatikan")
-                        break
-                    }
-                    Thread.sleep(700)
-                }
-            }
             thread {
                 p.waitFor()
                 fail(p, tr("Desktop berhenti"))
@@ -163,38 +109,6 @@ object Desktop {
             stop()
             error.value = e.message
         }
-    }
-
-    /** Putar suara desktop: PulseAudio mengirim PCM lewat soket lokal. */
-    private fun sound(p: Process) {
-        val stereo = android.media.AudioFormat.CHANNEL_OUT_STEREO
-        val pcm = android.media.AudioFormat.ENCODING_PCM_16BIT
-        val size = android.media.AudioTrack.getMinBufferSize(44100, stereo, pcm)
-        while (process === p) {
-            runCatching {
-                java.net.Socket("127.0.0.1", 4718).use { s ->
-                    val track = android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC, 44100, stereo, pcm, size * 2, android.media.AudioTrack.MODE_STREAM)
-                    try {
-                        track.play()
-                        val buf = ByteArray(size)
-                        while (process === p) {
-                            val n = s.getInputStream().read(buf)
-                            if (n < 0) break
-                            track.write(buf, 0, n)
-                        }
-                    } finally { track.release() }
-                }
-            }
-            Thread.sleep(1000)
-        }
-    }
-
-    /** Isi clipboard desktop. */
-    suspend fun copied(): String {
-        val out = File(root, "tmp/clip-out").apply { delete() }
-        shell.execute { runCatching { process?.outputStream?.apply { write("timeout 3 xclip -selection clipboard -o > /tmp/clip-out 2>/dev/null\n".toByteArray()); flush() } } }
-        kotlinx.coroutines.delay(800)
-        return runCatching { out.readText() }.getOrDefault("")
     }
 
     private fun connect(p: Process, screenFile: File) {
