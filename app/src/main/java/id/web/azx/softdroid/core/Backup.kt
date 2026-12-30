@@ -142,14 +142,15 @@ object Backup {
                 out.close()
             }
             check(p.waitFor() == 0) { tr("Arsip rusak atau ekstraksi gagal") }
-            val json = File(stage, JSON).takeIf { it.isFile }?.readText()
-                ?: throw SdException(tr("File cadangan tidak valid"))
-            applyPrefs(context, json)
             val files = File(stage, "files")
+            val shared = File(stage, "shared_prefs")
+            // Arsip dari terminal versi lama tidak berisi softdroid.json; itu tetap sah.
+            if (!files.isDirectory && !shared.isDirectory) throw SdException(tr("File cadangan tidak valid"))
+            File(stage, JSON).takeIf { it.isFile }?.readText()?.let { applyPrefs(context, it) }
             // lib adalah symlink ke folder native milik paket lama; dibuat ulang saat dijalankan.
             File(files, "lib").deleteRecursively()
             return move(files, context.filesDir) +
-                move(File(stage, "shared_prefs"), File(context.dataDir, "shared_prefs"))
+                move(shared, File(context.dataDir, "shared_prefs"))
         } finally {
             p.destroy()
             stage.deleteRecursively()
