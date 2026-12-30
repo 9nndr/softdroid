@@ -1,5 +1,6 @@
 package id.web.azx.softdroid.ui
 
+import id.web.azx.softdroid.core.tr
 import android.app.ActivityManager
 import android.content.*
 import android.content.pm.ActivityInfo
@@ -231,7 +232,7 @@ fun SoftEngineScreen() {
             }
             progress.snapTo(0f)
             progress.animateTo(1f, tween(2200, easing = FastOutSlowInEasing))
-            job.await().let { ok -> if (!ok) Toast.makeText(context, "Game dibuka tanpa boost (ADB tidak aktif)", Toast.LENGTH_SHORT).show() }
+            job.await().let { ok -> if (!ok) Toast.makeText(context, tr("Game dibuka tanpa boost (ADB tidak aktif)"), Toast.LENGTH_SHORT).show() }
             if (Adb.isConnected()) withContext(Dispatchers.IO) {
                 runCatching {
                     Adb.exec("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
@@ -244,7 +245,7 @@ fun SoftEngineScreen() {
                 context.startForegroundService(Intent(context, GamePanel::class.java).putExtra("pkg", g.pkg).putExtra("mode", mode))
             } else if (!prefs.getBoolean("asked", false)) {
                 prefs.edit().putBoolean("asked", true).apply()
-                Toast.makeText(context, "Izinkan SoftDroid tampil di atas aplikasi lain, lalu tekan Mulai Game lagi", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr("Izinkan SoftDroid tampil di atas aplikasi lain, lalu tekan Mulai Game lagi"), Toast.LENGTH_LONG).show()
                 context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     android.net.Uri.parse("package:${context.packageName}")))
                 busy = false

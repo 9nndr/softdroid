@@ -1,5 +1,6 @@
 package id.web.azx.softdroid.ui
 
+import id.web.azx.softdroid.core.tr
 import android.app.*
 import android.content.*
 import android.graphics.*
@@ -55,9 +56,9 @@ class GamePanel : Service() {
             Intent(this, GamePanel::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         runCatching {
             startForeground(77, Notification.Builder(this, "se").setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("SoftEngine aktif").setContentText("Ketuk untuk memunculkan lagi garis panel")
+                .setContentTitle(tr("SoftEngine aktif")).setContentText(tr("Ketuk untuk memunculkan lagi garis panel"))
                 .setContentIntent(action("show", 1)).setOngoing(true)
-                .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Matikan", action("stop", 2)).build())
+                .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, tr("Matikan"), action("stop", 2)).build())
                 .build())
         }
         if (intent?.action == "show") {

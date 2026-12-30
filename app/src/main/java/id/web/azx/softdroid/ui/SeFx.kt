@@ -1,5 +1,6 @@
 package id.web.azx.softdroid.ui
 
+import id.web.azx.softdroid.core.tr
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -91,7 +92,7 @@ internal fun LaunchOverlay(icon: ImageBitmap?, name: String, steps: List<String>
             Text(steps[(t * steps.size).toInt().coerceIn(0, steps.lastIndex)] + "  ${(t * 100).toInt()}%",
                 color = Color(0xFF9A969F), fontSize = 26.sp, lineHeight = 36.sp)
         }
-        Text("Batal", Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).press { cancel() }
+        Text(tr("Batal"), Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).press { cancel() }
             .border(2.dp, Glow, CutCornerShape(topStart = 16.dp, bottomEnd = 16.dp)).padding(horizontal = 64.dp, vertical = 12.dp),
             color = Color.White, fontSize = 28.sp)
     }

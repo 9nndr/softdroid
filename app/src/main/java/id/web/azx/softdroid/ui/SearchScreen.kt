@@ -84,6 +84,6 @@ private fun SearchRow(title: String, note: String, icon: String, open: () -> Uni
 /** Buka Desktop; bila belum terpasang, arahkan ke halaman modul di terminal. */
 internal fun openDesktop() {
     TerminalRequest.page = if (id.web.azx.softdroid.term.Modules.ready(id.web.azx.softdroid.term.Modules.desktop)) 3 else 1
-    if (TerminalRequest.page == 1) Ops.say("Desktop belum terpasang. Pasang modul Desktop dulu.")
+    if (TerminalRequest.page == 1) Ops.say(tr("Desktop belum terpasang. Pasang modul Desktop dulu."))
     Nav.go(Screen.Terminal)
 }

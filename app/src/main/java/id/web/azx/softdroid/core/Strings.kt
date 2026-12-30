@@ -558,6 +558,16 @@ internal val ENGLISH_TEXT: Map<String, String> = mapOf(
     "Berkas cadangan" to "Backup file",
     "Tersimpan di: {0}" to "Saved to: {0}",
     "Pilih file JSON" to "Choose a JSON file",
+    "SoftEngine aktif" to "SoftEngine is active",
+    "Ketuk untuk memunculkan lagi garis panel" to "Tap to show the panel handle again",
+    "Selesai dibersihkan" to "Cleaning finished",
+    "Desktop belum terpasang. Pasang modul Desktop dulu." to "The desktop isn't installed. Install the Desktop module first.",
+    "Game dibuka tanpa boost (ADB tidak aktif)" to "Game opened without boost (ADB is off)",
+    "Izinkan SoftDroid tampil di atas aplikasi lain, lalu tekan Mulai Game lagi" to "Allow SoftDroid to display over other apps, then tap Start game again",
+    "Port 1024–65535" to "Port 1024-65535",
+    "Bersihkan Pintar" to "Smart clean",
+    "Bersihkan Sekarang" to "Clean now",
+    "Port" to "Port",
 )
 
 /** Pesan error dari rust/src. */
@@ -1218,4 +1228,14 @@ internal val ARABIC_TEXT: Map<String, String> = mapOf(
     "Berkas cadangan" to "ملف النسخة الاحتياطية",
     "Tersimpan di: {0}" to "حُفظ في: {0}",
     "Pilih file JSON" to "اختر ملف JSON",
+    "SoftEngine aktif" to "SoftEngine يعمل",
+    "Ketuk untuk memunculkan lagi garis panel" to "اضغط لإظهار مقبض اللوحة مجددًا",
+    "Selesai dibersihkan" to "انتهى التنظيف",
+    "Desktop belum terpasang. Pasang modul Desktop dulu." to "سطح المكتب غير مثبّت. ثبّت وحدة سطح المكتب أولًا.",
+    "Game dibuka tanpa boost (ADB tidak aktif)" to "فُتحت اللعبة دون تعزيز (ADB غير مفعّل)",
+    "Izinkan SoftDroid tampil di atas aplikasi lain, lalu tekan Mulai Game lagi" to "اسمح لـ SoftDroid بالظهور فوق التطبيقات الأخرى ثم اضغط «بدء اللعبة» مجددًا",
+    "Port 1024–65535" to "المنفذ 1024–65535",
+    "Bersihkan Pintar" to "تنظيف ذكي",
+    "Bersihkan Sekarang" to "نظّف الآن",
+    "Port" to "المنفذ",
 )

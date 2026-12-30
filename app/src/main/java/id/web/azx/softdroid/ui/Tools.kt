@@ -353,7 +353,7 @@ fun FtpScreen() {
                     Text(tr("  Hanya-baca"))
                 }
                 Button({
-                    val port = FtpState.port.toIntOrNull()?.takeIf { it in 1024..65535 } ?: return@Button Ops.say("Port 1024–65535")
+                    val port = FtpState.port.toIntOrNull()?.takeIf { it in 1024..65535 } ?: return@Button Ops.say(tr("Port 1024–65535"))
                     val ip = localIp() ?: return@Button Ops.say(tr("Sambungkan ke Wi-Fi dulu"))
                     val result = Native.ftpStart(root, port, "softdroid", FtpState.password, FtpState.readonly)
                     if (result.startsWith("+")) {

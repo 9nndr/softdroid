@@ -1,5 +1,6 @@
 package id.web.azx.softdroid.ui
 
+import id.web.azx.softdroid.core.tr
 import android.app.ActivityManager
 import android.content.*
 import android.content.pm.ApplicationInfo
@@ -127,7 +128,7 @@ fun CleanerScreen() {
         // Tanpa ADB, cache aplikasi lain hanya bisa dihapus lewat dialog sistem.
         if (!adb && picked["cache"] == true && Build.VERSION.SDK_INT >= 30)
             runCatching { context.startActivity(Intent(StorageManager.ACTION_CLEAR_APP_CACHE)) }
-        Ops.say("Selesai dibersihkan")
+        Ops.say(tr("Selesai dibersihkan"))
         delay(900)
         done.clear(); round++
     }
@@ -141,7 +142,7 @@ fun CleanerScreen() {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ if (detail) detail = false else Nav.back() }) { Icon(Icons.Rounded.ArrowBack, "Kembali") }
-            Text("Pembersih", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Pembersih"), Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             IconButton({ Nav.go(Screen.Options) }) { Icon(Icons.Rounded.Settings, "Pengaturan") }
         }
         AnimatedContent(detail, transitionSpec = {
@@ -179,7 +180,7 @@ fun CleanerScreen() {
                 }
                 if (!open) {
                     Button({ detail = true }, enabled = items != null) {
-                        Icon(Icons.Rounded.RocketLaunch, null, Modifier.padding(end = 8.dp).size(18.dp)); Text("Bersihkan Pintar")
+                        Icon(Icons.Rounded.RocketLaunch, null, Modifier.padding(end = 8.dp).size(18.dp)); Text(tr("Bersihkan Pintar"))
                     }
                     val apps = list.count { it.key.startsWith("app:") }
                     listOf(
@@ -224,9 +225,9 @@ fun CleanerScreen() {
                                 }
                             }
                         }
-                        if (!adb) TextButton({ Nav.go(Screen.Adb) }, Modifier.align(Alignment.CenterHorizontally)) { Text("Sambungkan ADB") }
+                        if (!adb) TextButton({ Nav.go(Screen.Adb) }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Sambungkan ADB")) }
                         Button({ confirm = true }, Modifier.fillMaxWidth().height(50.dp),
-                            enabled = busy == null && picked.values.any { it }) { Text("Bersihkan Sekarang") }
+                            enabled = busy == null && picked.values.any { it }) { Text(tr("Bersihkan Sekarang")) }
                     }
                 }
             }
