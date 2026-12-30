@@ -121,8 +121,13 @@ object Backup {
      * Baca balik arsip tar.gz. Isinya diekstrak dulu ke folder sementara supaya arsip yang
      * salah tidak menimpa data, lalu dipindahkan ke tempatnya. Mengembalikan jumlah file.
      */
-    fun import(context: Context, input: InputStream, report: (Progress) -> Unit): Int {
+    fun import(context: Context, input: InputStream, size: Long, report: (Progress) -> Unit): Int {
         val stage = File(context.cacheDir, "restore")
+        if (size > 0) {
+            check(context.cacheDir.usableSpace >= size * 3) {
+                tr("Ruang kosong kurang, butuh sekitar {0} MB", (size * 3) shr 20)
+            }
+        }
         stage.deleteRecursively()
         stage.mkdirs()
         val log = File(context.cacheDir, "restore.log")
@@ -148,6 +153,7 @@ object Backup {
             val shared = File(stage, "shared_prefs")
             // Arsip dari terminal versi lama tidak berisi softdroid.json; itu tetap sah.
             if (!files.isDirectory && !shared.isDirectory) throw SdException(tr("File cadangan tidak valid"))
+            if (dirCount(files) + dirCount(shared) == 0) throw SdException(tr("Arsip rusak atau ekstraksi gagal"))
             File(stage, JSON).takeIf { it.isFile }?.readText()?.let { applyPrefs(context, it) }
             // lib adalah symlink ke folder native milik paket lama; dibuat ulang saat dijalankan.
             File(files, "lib").deleteRecursively()

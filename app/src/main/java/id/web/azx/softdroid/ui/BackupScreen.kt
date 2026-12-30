@@ -30,6 +30,13 @@ private fun suggestedName(): String {
     return "SoftDroid-backup-$time.tar.gz"
 }
 
+private fun sizeOf(context: Context, uri: Uri): Long = runCatching {
+    context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+        val i = c.getColumnIndex(android.provider.OpenableColumns.SIZE)
+        if (i >= 0 && c.moveToFirst()) c.getLong(i) else 0L
+    } ?: 0L
+}.getOrDefault(0L)
+
 private fun displayName(context: Context, uri: Uri): String = runCatching {
     context.contentResolver.query(uri, null, null, null, null)?.use { c ->
         val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
@@ -76,7 +83,7 @@ fun BackupScreen() {
         Ops.run(tr("Membaca cadangan…"), { report ->
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw SdException(tr("File tidak ditemukan atau tidak bisa dibaca"))
-            input.use { Backup.import(context, it, report) }
+            input.use { Backup.import(context, it, sizeOf(context, uri), report) }
         }) {
             applyAll(context)
             imported = true
