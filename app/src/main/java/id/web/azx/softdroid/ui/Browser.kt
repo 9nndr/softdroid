@@ -701,7 +701,7 @@ private fun DrawerContent(close: () -> Unit) {
     val context = LocalContext.current
     val state = BrowserState
     val changes by Ops.changes.collectAsState()
-    val volumes = remember(changes, Language.english) {
+    val volumes = remember(changes, Language.choice) {
         storageVolumes(context).map { v ->
             val free = runCatching { StatFs(v.path) }.getOrNull()
             val space = free?.let { tr(" · sisa {0} / {1}", fmtSize(context, it.availableBytes), fmtSize(context, it.totalBytes)) }
