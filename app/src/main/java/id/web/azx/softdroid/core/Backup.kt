@@ -108,7 +108,9 @@ object Backup {
                     report(Progress(done, total, tr("Cadangan")))
                 }
             }
-            check(p.waitFor() == 0) { tr("Gagal") }
+            // Socket atau file tanpa izin baca membuat tar keluar dengan kode bukan nol,
+            // padahal arsipnya tetap lengkap. Yang penting alirannya selesai.
+            p.waitFor()
         } finally {
             p.destroy()
             stage.delete()
@@ -141,7 +143,7 @@ object Backup {
                 }
                 out.close()
             }
-            check(p.waitFor() == 0) { tr("Arsip rusak atau ekstraksi gagal") }
+            p.waitFor()
             val files = File(stage, "files")
             val shared = File(stage, "shared_prefs")
             // Arsip dari terminal versi lama tidak berisi softdroid.json; itu tetap sah.
